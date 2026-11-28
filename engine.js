@@ -469,7 +469,7 @@
         const share = (m) => { const r = plan.ramp[m]; return r[Math.min(wk, r.length) - 1]; };
         const exp = { conversations: c.plan.conversations * share('conversations'), proposals: c.plan.proposals * share('proposals'), signed_inr: c.plan.signed_inr * share('signed') };
         const pace = { conversations: exp.conversations ? round(k.responding_brands / exp.conversations, 2) : null, proposals: exp.proposals ? round(k.proposals / exp.proposals, 2) : null, signed: exp.signed_inr ? round(k.confirmed_value_inr / exp.signed_inr, 2) : null };
-        k.plan_pace = { week: wk, expected_by_now: { conversations: round(exp.conversations, 1), proposals: round(exp.proposals, 1), signed_inr: round(exp.signed_inr, 0) }, pace, basis: 'ASSUMPTION: Task 1 ramp (25 of 62 conversations, 12 of 36 proposals and ₹4L of ₹24L signed by end of week 4)' };
+        k.plan_pace = { week: wk, expected_by_now: { conversations: round(exp.conversations, 1), proposals: round(exp.proposals, 1), signed_inr: round(exp.signed_inr, 0) }, pace, basis: plan.ramp_basis || 'ASSUMPTION: plan ramp' };
         const vals = Object.values(pace).filter((x) => x != null);
         const lo = Math.min(...vals);
         const gate = c.plan.gate;
@@ -584,13 +584,13 @@
     return { as_of: snap.asOf, counts, tasks: rows.sort((a, b) => (a.due_date || '9').localeCompare(b.due_date || '9')).map((t) => ({ task_id: t.task_id, title: t.title, owner: t.owner, due_date: t.due_date, status: t.status, priority: t.priority, overdue: t.overdue, linked: t.linked_label || t.linked_id || null, source: t.source })) };
   }
 
-  // ---------- plan layer (Delhi 2027 workspace) ----------
+  // ---------- plan layer (RANGREZ 2027 workspace) ----------
   function weekOf(plan, date) { return Math.floor(daysBetween(plan.week1_start, date) / 7) + 1; }
   function weekEnd(plan, w) { return addDays(plan.week1_start, w * 7 - 1); }
 
   function planStatus(snap) {
     const ws = snap.ws; const plan = ws.plan;
-    if (!plan) return { available: false, note: 'This workspace has no plan layer (bets, inventory, payment terms, hours or budgets). Those exist only in the Delhi 2027 live-plan workspace.' };
+    if (!plan) return { available: false, note: 'This workspace has no plan layer (initiatives, inventory, payment terms, hours or budgets). Those exist only in the RANGREZ 2027 live-plan workspace.' };
     const week = weekOf(plan, snap.asOf);
     const deals = snap.opps;
     const byBet = groupBy(deals, (o) => o.bet_id || 'none');
@@ -604,7 +604,9 @@
       const cashExp = signedValue * collect;
       const planCash = b.plan_signed_inr * collect;
       const res = {
-        bet_id: b.bet_id, name: b.name, rank: b.rank, owner: b.owner_name, status: b.status,
+        bet_id: b.bet_id, name: b.name, rank: b.rank, owner: b.owner_name, status: b.status, tagline: b.tagline || null, description: b.description || null, benefits: b.benefits || [],
+        plan_budget_inr: b.acq_budget_inr + b.fulfil_budget_inr, plan_net_cash_inr: round(planCash - (b.acq_budget_inr + b.fulfil_budget_inr), 0),
+        planned_deals: plan.plan_deals.filter((x) => x.bet_id === b.bet_id).length,
         plan_signed_inr: b.plan_signed_inr, plan_cash_inr: round(planCash, 0), signed_inr: signedValue, signed_count: signed.length, proposals, open_deals: d.filter((o) => o.is_open).length,
         open_pipeline_inr: sum(d.filter((o) => o.is_open), (o) => o.proposed_value_inr),
         acq_budget_inr: b.acq_budget_inr, fulfil_budget_inr: b.fulfil_budget_inr, fulfil_quote_inr: b.fulfil_quote_inr ?? null, total_cost_inr: budget, spend_to_date_inr: b.spend_inr || 0,
@@ -645,13 +647,24 @@
     const inv = groupBy(props, (p) => p.tier);
     const route = campaignKpis(snap).map((c) => ({ route: c.campaign_name, plan: c.plan, actual: { accounts: c.brands_reached, conversations: c.responding_brands, proposals: c.proposals, wins: c.confirmed, signed_inr: c.confirmed_value_inr } }));
     const hoursLogged = sum(plan.bets, (b) => b.hours_logged || 0);
+    const segments = (plan.segments || []).map((sg) => {
+      const ids = new Set(ws.brands.filter((b) => b.segment_id === sg.segment_id).map((b) => b.brand_id));
+      const d = deals.filter((o) => ids.has(o.brand_id));
+      return Object.assign({}, sg, { accounts: snap.brands.filter((b) => b.segment_id === sg.segment_id).length, signed_inr: sum(d.filter((o) => o.stage === 'partner_confirmed'), (o) => o.confirmed_value_inr),
+        open_pipeline_inr: sum(d.filter((o) => o.is_open), (o) => o.proposed_value_inr), signed_pct_of_plan: pct(sum(d.filter((o) => o.stage === 'partner_confirmed'), (o) => o.confirmed_value_inr), sg.plan_signed_inr) });
+    });
+    const totalsPlan = { cash_inr: round(sum(plan.bets, (b) => b.plan_signed_inr) * collect, 0), budget_inr: sum(plan.bets, (b) => b.acq_budget_inr + b.fulfil_budget_inr), hours: sum(plan.bets, (b) => b.hours_planned) };
+    totalsPlan.net_inr = totalsPlan.cash_inr - totalsPlan.budget_inr; totalsPlan.cash_per_hour_inr = round(totalsPlan.cash_inr / totalsPlan.hours, 0);
+    const strategy = { fest_name: plan.fest_name || null, headline: plan.headline || null, funnel: plan.funnel || null, roadmap: plan.roadmap || [], scenarios: plan.scenarios || [], idea_ranking: plan.idea_ranking || [],
+      decisions: plan.decisions || null, risks: plan.risks || [], cadence: plan.cadence || [], why_delhi: plan.why_delhi || [], insights: plan.insights || [], closed_loop: plan.closed_loop || [],
+      key_domains: plan.key_domains || [], branding_avenues: plan.branding_avenues || [], payment_terms: plan.payment_terms || null };
     return {
       available: true, as_of: snap.asOf, campaign_week: week, weeks_total: plan.weeks_total, t_minus_days: daysBetween(snap.cutoff, ws.event.event_starts_at),
-      targets: { base_signed_inr: plan.base_signed_inr, base_cash_inr: plan.base_signed_inr * collect, stretch_signed_inr: plan.stretch_signed_inr, collection_rate: collect, collection_rate_basis: 'ASSUMPTION (Task 1: 85% base, 90% stretch, 75% downside)' },
+      targets: { base_signed_inr: plan.base_signed_inr, base_cash_inr: plan.base_signed_inr * collect, stretch_signed_inr: plan.stretch_signed_inr, collection_rate: collect, collection_rate_basis: 'ASSUMPTION (deck: 85% base, 90% stretch, 75% downside)', stretch_cash_inr: plan.stretch_cash_inr ?? null, downside_cash_inr: plan.downside_cash_inr ?? null },
       actuals: { signed_cash_inr: signedAll, received_inr: received, contractually_due_to_date_inr: dueToDate, overdue_inr: sum(snap.payments.filter((p) => p.overdue_as_of), (p) => p.amount_inr),
         signed_pct_of_base: pct(signedAll, plan.base_signed_inr), projected_cash_on_signed_inr: round(signedAll * collect, 0) },
       cash_path: checkpoints, next_checkpoint: next || null,
-      bets, routes: route,
+      bets, plan_totals: totalsPlan, routes: route, segments, strategy, roadmap_phase: (plan.roadmap || []).find((r) => r.week === week) || null,
       inventory: { properties: props, by_tier: Object.fromEntries(Object.entries(inv).map(([k, v]) => [k, { total: v.length, sold: v.filter((p) => p.status === 'sold').length, reserved: v.filter((p) => p.status === 'reserved').length, open: v.filter((p) => p.status === 'open').length, list_value_inr: sum(v, (p) => p.list_price_inr) }])) },
       capacity: { hours_total: plan.hours_total, hours_planned_bets: sum(plan.bets, (b) => b.hours_planned), hours_logged_bets: hoursLogged, contingency_inr: plan.contingency_inr },
       budget: { acquisition_inr: sum(plan.bets, (b) => b.acq_budget_inr), fulfilment_plan_inr: sum(plan.bets, (b) => b.fulfil_budget_inr), fulfilment_current_inr: sum(plan.bets, (b) => b.fulfil_quote_inr ?? b.fulfil_budget_inr), spend_to_date_inr: sum(plan.bets, (b) => b.spend_inr || 0), contingency_inr: plan.contingency_inr },
@@ -666,10 +679,24 @@
       case 'title': {
         const propWeek = sg.proposal_week;
         if (r.signed_count > 0) return out('scale', `Title signed (${L(r.signed_inr)}).`, 'Deliver; pitch leftover rights as signature packages.');
-        if (week > g.stop_week) return out('stop', `No signature by end of week ${g.stop_week}.`, 'Split the title into two signature packages.');
+        if (week > g.stop_week) return out('stop', `No signature by end of week ${g.stop_week}.`, 'Split the title into two premium packages.');
         if (!propWeek && week > g.change_week) return out('change', `No proposal by end of week ${g.change_week}.`);
-        if (propWeek && propWeek <= g.proposal_week) return out('on_track', `${sg.qualified_buyers ?? '?'} qualified buyers; proposal out in week ${propWeek}; signature due by end of week ${g.sign_week}.`, 'Close by week ' + g.sign_week + '; prepare the two-signature fallback.');
+        if (propWeek && propWeek <= g.proposal_week) return out('on_track', `${sg.qualified_buyers ?? '?'} qualified buyers; proposal out in week ${propWeek}; signature due by end of week ${g.sign_week}.`, 'Close by week ' + g.sign_week + '; prepare the two-premium fallback.');
         return out('watch', 'Proposal not yet sent.');
+      }
+      case 'metric': {
+        const unit = g.unit || 'count';
+        const fmt = (x) => (unit === 'inr' ? L(x) : unit === 'pct' ? Math.round(x) + '%' : String(x));
+        const v = g.auto && g.metric === 'revenue_pct' ? (b.plan_signed_inr ? Math.round((100 * r.signed_inr) / b.plan_signed_inr) : 0) : sg[g.metric];
+        const m = { key: g.metric, label: g.metric_label, unit, value: v ?? null, success_min: g.success_min, success_week: g.success_week, trigger_below: g.trigger_below, trigger_week: g.trigger_week, auto: !!g.auto };
+        const o = (st, reason, action) => Object.assign(out(st, reason, action), { metric: m });
+        if (v == null) return o('no_data', `${g.metric_label} not logged yet.`);
+        const vs = `${g.metric_label}: ${fmt(v)}`;
+        if (v >= g.success_min) return o('scale', `${vs}. Success signal (≥ ${fmt(g.success_min)}) met.`, 'Double down: fill the remaining slots and pitch the stretch property.');
+        if (week >= g.trigger_week && v < g.trigger_below) return o('change', `${vs} in week ${week}. Trigger fired (< ${fmt(g.trigger_below)} by wk ${g.trigger_week}).`);
+        if (week > g.success_week) return o('watch', `${vs}: above the trigger but short of the ≥ ${fmt(g.success_min)} success signal.`);
+        if (v < g.trigger_below) return o('watch', `${vs}: below the ${fmt(g.trigger_below)} trigger, checked at end of wk ${g.trigger_week}.`);
+        return o('on_track', `${vs}: above the trigger; success needs ≥ ${fmt(g.success_min)} by wk ${g.success_week}.`);
       }
       case 'talent': {
         const calls = sg.qualified_calls;
@@ -710,19 +737,25 @@
     }
   }
 
-  // Scenario on the Task 1 plan and on the live pipeline
+  // Scenario on the RANGREZ plan and on the live pipeline
   function scenario(snap, opts = {}) {
     const ws = snap.ws; const plan = ws.plan;
-    if (!plan) return { available: false, note: 'Scenarios need the plan layer (bets, inventory, payment terms), which only the Delhi 2027 workspace has. For this dataset use get_forecast.' };
-    const rate = opts.collection_rate != null ? Number(opts.collection_rate) : ws.settings.collection_rate;
+    if (!plan) return { available: false, note: 'Scenarios need the plan layer (bets, inventory, payment terms), which only the RANGREZ 2027 workspace has. For this dataset use get_forecast.' };
+    const presetRate = opts.preset ? ((plan.scenarios || []).find((x) => x.name.toLowerCase().startsWith(String(opts.preset).toLowerCase())) || {}).collection_rate : null;
+    const rate = opts.collection_rate != null ? Number(opts.collection_rate) : presetRate != null ? presetRate : ws.settings.collection_rate;
     const exTiers = (opts.exclude_tiers || []).map(String);
     const exBets = (opts.exclude_bets || []).map(String);
-    const planDeals = plan.plan_deals.filter((d) => !exTiers.includes(d.tier) && !exBets.includes(d.bet_id));
+    const preset = opts.preset ? (plan.scenarios || []).find((x) => x.name.toLowerCase().startsWith(String(opts.preset).toLowerCase())) : null;
+    const exProps = (opts.exclude_properties || []).map(String).concat(preset ? preset.exclude_properties || [] : []);
+    const addStretch = !!(opts.add_stretch || (preset && preset.add_stretch));
+    let planDeals = plan.plan_deals.filter((d) => !exTiers.includes(d.tier) && !exBets.includes(d.bet_id) && !exProps.includes(d.property_id));
+    if (addStretch) planDeals = planDeals.concat(plan.properties.filter((p) => p.stretch && !exBets.includes(p.bet_id) && !exProps.includes(p.property_id)).map((p) => ({ property_id: p.property_id, tier: p.tier, bet_id: p.bet_id, value_inr: p.base_realised_inr })));
     const added = (opts.add_deals || []).map((d) => ({ tier: d.tier || 'custom', bet_id: d.bet_id || null, value_inr: Number(d.value_inr) }));
     const signed = sum(planDeals, (d) => d.value_inr) + sum(added, (d) => d.value_inr);
     const res = {
-      basis: 'CALC on the Task 1 base plan (18 planned properties, ₹24.0L signed) with the changes below; collection rate is an ASSUMPTION.',
-      changes: { excluded_tiers: exTiers, excluded_bets: exBets, added_deals: added, collection_rate: rate },
+      basis: 'CALC on the RANGREZ base plan (18 planned deals, ₹24.0L signed) with the changes below; collection rate is an ASSUMPTION.',
+      changes: { preset: preset ? preset.name : null, excluded_tiers: exTiers, excluded_bets: exBets, excluded_properties: exProps, added_stretch_slots: addStretch, added_deals: added, collection_rate: rate },
+      deck_bridge: (plan.scenarios || []).map((x) => ({ name: x.name, deals: x.deals, signed_inr: x.signed_inr, cash_inr: x.cash_inr, collection_rate: x.collection_rate, derivation: x.derivation })),
       plan_deals: planDeals.length + added.length, plan_signed_inr: signed, plan_cash_inr: round(signed * rate, 0),
       vs_base: { signed_delta_inr: signed - plan.base_signed_inr, cash_delta_inr: round(signed * rate - plan.base_signed_inr * ws.settings.collection_rate, 0) },
       vs_last_year_confirmed_cash_inr: plan.last_year_confirmed_cash_inr, uplift_on_last_year_cash_pct: round(100 * (signed * rate / plan.last_year_confirmed_cash_inr - 1), 1),

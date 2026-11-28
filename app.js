@@ -57,7 +57,7 @@
   ];
   const App = window.GCApp = { bases: {}, wsId: 'cf25', asOf: null, ws: null, snap: null, view: 'overview', f: { deals: { stage: 'open', sort: 'value' }, tasks: {} }, chatOpen: false };
   const aiOn = () => !!(window.GCAI && window.GCAI.enabled && window.GCAI.enabled());
-  const VIEWS = [['overview', 'Overview'], ['campaigns', 'Campaigns'], ['deals', 'Deals'], ['plan', 'Bets & cash'], ['tasks', 'Tasks'], ['data', 'Data & settings']];
+  const VIEWS = [['overview', 'Overview'], ['campaigns', 'Campaigns'], ['deals', 'Deals'], ['plan', 'Initiatives & cash'], ['tasks', 'Tasks'], ['data', 'Data & settings']];
 
   function prefs(k, v) { try { if (v === undefined) return JSON.parse(localStorage.getItem('gc_pref_' + k)); localStorage.setItem('gc_pref_' + k, JSON.stringify(v)); } catch (e) { return null; } }
 
@@ -147,7 +147,7 @@
   function niceStep(x) { const e = Math.pow(10, Math.floor(Math.log10(x || 1))); const f = x / e; return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10) * e; }
 
   // ---------- sidebar + top bar ----------
-  const VIEW_HINT = { overview: 'Where we stand', campaigns: 'Scale, change or stop', deals: 'Move deals forward', plan: 'Delhi 2027 plan', tasks: 'Who does what', data: 'Edits, targets, rules' };
+  const VIEW_HINT = { overview: 'Where we stand', campaigns: 'Scale, change or stop', deals: 'Move deals forward', plan: 'RANGREZ 2027 plan', tasks: 'Who does what', data: 'Edits, targets, rules' };
   function renderSide() {
     const side = document.getElementById('side'); if (!side) return;
     side.innerHTML = `<div class="side-inner">
@@ -180,7 +180,7 @@
           ${aiOn() ? '' : '<button class="btn sm ghost" data-action="ai-setup" title="Optional: add your own Gemini, Claude or OpenAI key">Add AI analyst</button>'}
         </div>
       </div>
-      <div class="banner">${kindTag}<span title="${esc(ws.workspace.description)}">${ws.workspace.kind === 'source' ? 'The original sponsor dataset from the assignment (Jan to Apr 2025). Numbers are facts from it unless tagged.' : 'A simulated week 4 of the Delhi 2027 plan. Plan figures come from Task 1; deals, people and brands are invented.'}</span><span class="pill ${mode === 'memory' ? 'warn' : 'neutral'}" title="${esc(S.note())}">${mode === 'memory' ? 'Not saved: storage blocked' : 'Saved in this browser'}</span>${ws.edit_count ? `<span class="muted small">${ws.edit_count} change${ws.edit_count > 1 ? 's' : ''} applied on top of the original data</span>` : ''}</div>`;
+      <div class="banner">${kindTag}<span title="${esc(ws.workspace.description)}">${ws.workspace.kind === 'source' ? 'The original sponsor dataset from the assignment (Jan to Apr 2025). Numbers are facts from it unless tagged.' : 'A simulated week 4 of the RANGREZ 2027 plan. Plan figures come from the strategy deck; deals, people and brands are invented.'}</span><span class="pill ${mode === 'memory' ? 'warn' : 'neutral'}" title="${esc(S.note())}">${mode === 'memory' ? 'Not saved: storage blocked' : 'Saved in this browser'}</span>${ws.edit_count ? `<span class="muted small">${ws.edit_count} change${ws.edit_count > 1 ? 's' : ''} applied on top of the original data</span>` : ''}</div>`;
   }
 
   // ---------- OVERVIEW ----------
@@ -196,7 +196,7 @@
       const ps = E.planStatus(sn);
       for (const b of ps.bets.filter((b) => ['stop', 'change'].includes(b.gate.state))) items.push({ sev: b.gate.state, title: `${b.name}: gate says ${VERDICT_LABEL[b.gate.state].toLowerCase()}`, why: b.gate.reason + (b.gate.action ? ' Action: ' + b.gate.action : ''), task: { title: `${b.name}: ${b.gate.action || 'act on gate'}`, owner: b.owner, linked_type: 'bet', linked_id: b.bet_id, linked_label: b.name } });
       const cp = ps.cash_path.filter((c) => c.passed).pop();
-      if (cp && cp.band !== 'green') items.push({ sev: cp.band === 'red' ? 'stop' : 'change', title: `Cash path ${cp.label}: ${cp.band}`, why: `Signed ${L(cp.signed_at_checkpoint_inr)} against a ${L(cp.signed_floor_inr)} floor.`, task: { title: 'Recover the cash path: shift hours to the best validated bet', owner: 'Aanya Mehra', linked_type: null } });
+      if (cp && cp.band !== 'green') items.push({ sev: cp.band === 'red' ? 'stop' : 'change', title: `Cash path ${cp.label}: ${cp.band}`, why: `Signed ${L(cp.signed_at_checkpoint_inr)} against a ${L(cp.signed_floor_inr)} floor.`, task: { title: 'Recover the cash path: shift hours to the best validated initiative', owner: 'Aanya Mehra', linked_type: null } });
       if (ps.actuals.overdue_inr > 0) items.push({ sev: 'stop', title: `Overdue invoices: ${L(ps.actuals.overdue_inr)}`, why: 'An invoice is past its due date (risk trigger: more than 7 days overdue escalates).', task: { title: 'Chase overdue sponsor invoices', owner: 'Sara Khan', linked_type: null } });
     }
     const bn = E.bottlenecks(sn);
@@ -254,7 +254,7 @@
       <ol><li><b>Read the briefing below.</b> It says whether we are on track and the three things to do next.</li>
       <li><b>Change something.</b> Move a deal's stage in <a href="#deals">Deals</a> or a card in <a href="#tasks">Tasks</a>. Every number updates, and you can undo from the message that appears.</li>
       ${aiOn() ? '<li><b>Ask the analyst.</b> Try <a href="#" data-action="ask" data-q="Which campaigns should we stop, and why? Show the numbers.">"Which campaigns should we stop?"</a> It answers from this data and drafts tasks for you to confirm.</li>' : '<li><b>Optional: add an AI analyst.</b> With your own Gemini, Claude or OpenAI key (<a href="#" data-action="ai-setup">Add AI analyst</a>), a panel answers questions from this data and drafts tasks for you to confirm. Everything else works without it.</li>'}</ol>
-      <p class="muted small">${App.wsId === 'cf25' ? '<a href="#" data-action="switch-ws" data-id="dl27">Switch to the Delhi 2027 plan</a> to see the Task 1 strategy running in week 4.' : '<a href="#" data-action="switch-ws" data-id="cf25">Switch to CampusFest 2025</a> to see the original dataset.'} Tags: <span class="tag fact">fact</span> from the data, <span class="tag calc">calc</span> computed here, <span class="tag assumption">assumption</span> a plan input you can change.</p></div>
+      <p class="muted small">${App.wsId === 'cf25' ? '<a href="#" data-action="switch-ws" data-id="dl27">Switch to the RANGREZ 2027 plan</a> to see the strategy deck running in week 4.' : '<a href="#" data-action="switch-ws" data-id="cf25">Switch to CampusFest 2025</a> to see the original dataset.'} Tags: <span class="tag fact">fact</span> from the data, <span class="tag calc">calc</span> computed here, <span class="tag assumption">assumption</span> a plan input you can change.</p></div>
       <button class="btn sm" data-action="guide-close">Got it</button></section>`;
   }
 
@@ -378,81 +378,128 @@
         <td class="num">${r.days_in_stage >= sn.ws.settings.stale_days && !['partner_confirmed', 'lost', 'withdrawn'].includes(r.stage) ? `<b style="color:var(--bad)">${r.days_in_stage}</b>` : r.days_in_stage}</td><td>${dshort(r.last_change)}</td></tr>`).join('') || '<tr><td colspan="9" class="muted">No deals match these filters. Set Stage to "all" or clear the search to see more.</td></tr>'}</tbody></table></div></div>`;
   }
 
-  // ---------- PLAN ----------
+  // ---------- PLAN (RANGREZ initiatives & cash) ----------
+  const TIERS = ['title', 'premium', 'partner', 'associate', 'stretch'];
   function viewPlan() {
     const sn = App.snap;
     if (!sn.ws.plan) {
-      return `${pageHead('Bets & cash', 'The Delhi 2027 plan: ranked bets, weekly gates and the path to ₹20.4L cash.')}<div class="card"><p>The source dataset has no bets, inventory, payment terms, team hours or budgets, so this page has nothing true to show for it. Switch to <b>Delhi Fest 2027 · live plan (simulated)</b> to run the Task 1 strategy: five ranked bets with weekly gates, the cash path, the 24-property inventory and scenarios.</p>
-        <p style="margin-top:10px"><button class="btn primary" data-action="switch-ws" data-id="dl27">Open the Delhi 2027 plan</button></p></div>`;
+      return `${pageHead('Initiatives & cash', 'The RANGREZ 2027 plan: five initiatives plus the title anchor, weekly gates and the path to ₹20.4L cash.')}<div class="card"><p>The source dataset has no initiatives, inventory, payment terms, team hours or budgets, so this page has nothing true to show for it. Switch to <b>RANGREZ 2027 · live plan (simulated)</b> to run the strategy deck: the five initiatives with the execution matrix, the 8-week roadmap, the cash path, the 22-property inventory and the scenario bridge.</p>
+        <p style="margin-top:10px"><button class="btn primary" data-action="switch-ws" data-id="dl27">Open the RANGREZ 2027 plan</button></p></div>`;
     }
-    const ps = E.planStatus(sn);
-    const sc = App.f.scenario || { exclude_tiers: [], exclude_bets: [], collection_rate: sn.ws.settings.collection_rate };
+    const ps = E.planStatus(sn); const st = ps.strategy; const plan = sn.ws.plan;
+    const sc = App.f.scenario || { preset: 'Base case', exclude_tiers: [], exclude_bets: [], add_stretch: false, collection_rate: sn.ws.settings.collection_rate };
     const scr = E.scenario(sn, sc);
     const series = E.weeklySeries(sn.ws, App.asOf, ['confirmed_cash_value_inr', 'received_inr']).map((r) => Object.assign(r, { floor: floorAt(sn.ws.plan, r.week_ending) }));
+    const fmtMetric = (m, v) => (v == null ? '–' : m.unit === 'inr' ? L(v, 1) : m.unit === 'pct' ? Math.round(v) + '%' : String(v));
     const betCard = (b) => {
-      const src = sn.ws.plan.bets.find((x) => x.bet_id === b.bet_id);
-      const sig = signalInputs(src);
-      return `<div class="card bet"><header><div><div class="eyebrow">${b.rank ? 'Bet ' + b.rank : 'Anchor'} · ${esc(b.owner)}</div><h3>${esc(b.name)}</h3></div>${pill(b.gate.state)}</header>
+      const src = plan.bets.find((x) => x.bet_id === b.bet_id);
+      const m = b.gate.metric; const g = src.gate || {};
+      const matrix = m ? `<div class="matrix"><div><span>Key metric</span><b>${esc(m.label)}</b></div><div><span>Now</span><b>${fmtMetric(m, m.value)}</b></div><div><span>Success signal</span><b>≥ ${fmtMetric(m, m.success_min)} by wk ${m.success_week}</b></div><div><span>Trigger</span><b>&lt; ${fmtMetric(m, m.trigger_below)} by wk ${m.trigger_week}</b></div><div class="wide"><span>Action</span><b>${esc(g.action || '')}</b></div></div>`
+        : `<div class="matrix"><div class="wide"><span>Gate</span><b>${esc(g.text || '')}</b></div></div>`;
+      return `<div class="card bet"><header><div><div class="eyebrow">${b.rank ? 'Initiative ' + b.rank : 'Anchor'} · ${esc(b.owner)}</div><h3>${esc(b.name)}</h3>${b.tagline ? `<div class="tagline">${esc(b.tagline)}</div>` : ''}</div>${pill(b.gate.state)}</header>
+        ${b.description ? `<p class="small muted" style="margin:0">${esc(b.description)}</p>` : ''}
         <div class="gate ${esc(b.gate.state)}">${esc(b.gate.reason)}${b.gate.action ? `<br><b>Action:</b> ${esc(b.gate.action)}` : ''}</div>
-        <div class="stats"><div><b>${L(b.signed_inr)}</b><span>signed of ${L(b.plan_signed_inr, 1)}</span></div><div><b>${b.proposals}</b><span>proposals · ${b.open_deals} open</span></div><div><b>${L(b.total_cost_inr)}</b><span>cost (acq + fulfil)</span></div>
-          <div><b>${b.current_cash_per_rupee_at_plan_value}×</b><span>cash per ₹ (plan ${b.plan_cash_per_rupee}×)</span></div><div><b>${b.hours_logged ?? '–'}/${b.hours_planned}</b><span>hours logged</span></div><div><b>${b.validated_cash_per_hour_inr != null ? inr(b.validated_cash_per_hour_inr) : '–'}</b><span>validated cash/hour</span></div></div>
-        <details><summary class="small">Gate rule and weekly signals</summary><p class="small muted" style="margin:6px 0">${esc(b.gate.rule || '')}</p>
-          <div class="signals">${sig}<label>Hours logged<input type="number" min="0" value="${src.hours_logged ?? ''}" data-change="bet-field" data-bet="${esc(b.bet_id)}" data-k="hours_logged"></label></div></details>
+        <div class="stats"><div><b>${L(b.signed_inr)}</b><span>signed of ${L(b.plan_signed_inr, 2)} (${b.planned_deals} deals)</span></div><div><b>${L(b.plan_cash_inr, 2)}</b><span>plan cash at ${Math.round(ps.targets.collection_rate * 100)}%</span></div><div><b>${L(b.plan_budget_inr, 2)}</b><span>budget · net ${L(b.plan_net_cash_inr, 2)}</span></div>
+          <div><b>${b.proposals}</b><span>proposals · ${b.open_deals} open</span></div><div><b>${b.hours_logged ?? '–'}/${b.hours_planned}</b><span>hours logged</span></div><div><b>${inr(b.plan_cash_per_hour_inr)}</b><span>plan cash/hour</span></div></div>
+        <details><summary class="small">Execution matrix and weekly signals</summary>${matrix}
+          <div class="signals">${signalInputs(src)}<label>Hours logged<input type="number" min="0" value="${src.hours_logged ?? ''}" data-change="bet-field" data-bet="${esc(b.bet_id)}" data-k="hours_logged"></label></div></details>
         <div><button class="btn sm" data-action="task-from-bet" data-bet="${esc(b.bet_id)}">Create task</button></div></div>`;
     };
     const cpRows = ps.cash_path.map((c) => `<tr><td>${esc(c.label)}<div class="cell-sub">T−${c.t_minus} · ${dshort(c.week_end)}</div></td><td class="num">${L(c.signed_floor_inr, 1)}</td><td class="num">${c.due_inr != null ? L(c.due_inr, 1) : '–'}</td>
       <td class="num">${c.received_green_inr != null ? `≥ ${L(c.received_green_inr, 1)}` : '≥ floor'}</td><td class="num">${c.passed ? L(c.signed_at_checkpoint_inr) : '–'}</td><td class="num">${c.passed ? L(c.received_at_checkpoint_inr) : '–'}</td><td data-tip="${esc(c.derivation)}">${c.passed ? pill(c.band) : pill('pending', 'upcoming')}</td></tr>`).join('');
-    const tiers = ['title', 'signature', 'category', 'competition', 'supporting'];
-    const tab = App.f.planTab || 'cash';
-    const TABS = [['cash', 'Cash path'], ['bets', `Bets (${ps.bets.length})`], ['scenario', 'What if'], ['inventory', 'Inventory & budget']];
+    const tiers = TIERS.filter((t) => ps.inventory.by_tier[t]);
+    const tab = App.f.planTab || 'strategy';
+    const TABS = [['strategy', 'Strategy'], ['bets', `Initiatives (${ps.bets.length})`], ['cash', 'Cash path'], ['scenario', 'What if'], ['inventory', 'Inventory & budget']];
+    const f = st.funnel || {};
+    const conv = (a, b) => (a ? Math.round((100 * b) / a) + '%' : '–');
+    const maxSeg = Math.max(...ps.segments.map((s) => Math.max(s.plan_signed_inr, s.signed_inr + s.open_pipeline_inr)), 1);
+    const totalRow = `<tr class="total"><td>Σ RANGREZ</td><td class="num">${L(ps.plan_totals.cash_inr, 1)}</td><td class="num">${L(ps.plan_totals.budget_inr, 1)}</td><td class="num">${L(ps.plan_totals.net_inr, 1)}</td><td class="num">${n(ps.plan_totals.hours)}</td><td class="num">${inr(ps.plan_totals.cash_per_hour_inr)}</td><td class="num">${L(E.sum(ps.bets, (b) => b.signed_inr))}</td><td></td></tr>`;
     const parts = {
-      cash: () => `      <div class="grid">
-        <div class="card"><header><h3>Cash path</h3><span class="muted small">signed vs the weekly floor · amber 85–100%, red below 85%</span></header>${lineChart(series, [{ key: 'confirmed_cash_value_inr', name: 'Signed', color: 'var(--series-1)' }, { key: 'received_inr', name: 'Received', color: 'var(--series-3)' }, { key: 'floor', name: 'Signed floor', color: 'var(--ink-3)', dash: true, step: true }], { fmt: (v) => L(v, 1), aria: 'Cash path', w: 1100, h: 300 })}</div>
-        <div class="card"><header><h3>Checkpoints</h3></header><div class="table-wrap"><table><thead><tr><th>Checkpoint</th><th class="num">Signed floor</th><th class="num">Due</th><th class="num">Green if received</th><th class="num">Signed</th><th class="num">Received</th><th>Band</th></tr></thead><tbody>${cpRows}</tbody></table></div></div>
+      strategy: () => `
+      <div class="card strat-head"><div><div class="eyebrow">${esc(st.fest_name || '')} 2027 · strategy</div><h2>${esc(st.headline || '')}</h2></div>
+        <div class="kpis">${kpi('Committed cash', L(ps.targets.base_cash_inr, 1), `${L(ps.targets.base_signed_inr, 1)} signed at ${Math.round(ps.targets.collection_rate * 100)}% collection`, null, null, '<span class="tag assumption">assumption</span>')}${kpi('Stretch', L(ps.targets.stretch_cash_inr, 1), `${L(ps.targets.stretch_signed_inr, 1)} signed at 90% · 22 deals`)}${kpi('Downside', L(ps.targets.downside_cash_inr, 1), '12 deals · ₹9L at risk in 3 untested premiums')}${kpi('Roadmap', `Week ${ps.campaign_week} of ${ps.weeks_total}`, ps.roadmap_phase ? `${esc(ps.roadmap_phase.phase)}: ${esc(ps.roadmap_phase.task)}` : 'outside the roadmap')}</div></div>
+      <div class="two">
+        <div class="card"><header><h3>Conversion funnel (plan)</h3><span class="tag assumption">assumption</span></header>
+          <div class="pfunnel">${[['Accounts', f.accounts], ['Conversations', f.conversations], ['Proposals', f.proposals], ['Wins', f.wins]].map(([k, v], i, a) => `<div style="--w:${Math.max(30, (100 * v) / f.accounts)}%"><b>${n(v)}</b><span>${k}</span>${i ? `<em>${conv(a[i - 1][1], v)}</em>` : ''}</div>`).join('')}<div class="end" style="--w:30%"><b>${L(f.signed_inr, 1)}</b><span>signed · ${conv(f.accounts, f.wins)} of accounts win</span></div></div></div>
+        <div class="card"><header><h3>Channel split: plan vs now</h3><span class="muted small">accounts · wins · signed</span></header><div class="table-wrap"><table><thead><tr><th>Channel</th><th class="num">Accounts</th><th class="num">Wins</th><th class="num">Signed plan</th><th class="num">Signed now</th></tr></thead><tbody>
+          ${ps.routes.map((r) => `<tr><td>${esc(r.route)}</td><td class="num">${r.actual.accounts} / ${r.plan.accounts}</td><td class="num">${r.actual.wins} / ${r.plan.wins}</td><td class="num">${L(r.plan.signed_inr, 1)}</td><td class="num">${L(r.actual.signed_inr)}</td></tr>`).join('')}</tbody></table></div></div>
+      </div>
+      <div class="two">
+        <div class="card"><header><h3>₹24L allocation by sponsor type</h3><span class="muted small">plan · signed · open pipeline</span></header>
+          <div class="alloc">${ps.segments.map((s) => `<div class="row"><div class="lab"><b>${esc(s.name)}</b><span class="small muted">${L(s.plan_signed_inr, 0)} plan · ${s.share_pct}% · route: ${esc(s.route)} · ${s.accounts} accounts</span></div><div class="bar" data-tip="${esc(`${s.name}: plan ${L(s.plan_signed_inr, 1)}, signed ${L(s.signed_inr)}, open ${L(s.open_pipeline_inr)}`)}"><i class="plan" style="width:${(100 * s.plan_signed_inr) / maxSeg}%"></i><i class="open" style="width:${(100 * (s.signed_inr + s.open_pipeline_inr)) / maxSeg}%"></i><i class="signed" style="width:${(100 * s.signed_inr) / maxSeg}%"></i></div></div>`).join('')}</div>
+          <p class="legend small"><span><i class="sw signed"></i>Signed</span><span><i class="sw open"></i>Signed + open pipeline</span><span><i class="sw plan"></i>Plan</span></p>
+          <p class="small muted">Planning hypothesis: validate against the prospect pipeline.</p></div>
+        <div class="card"><header><h3>Sponsor universe</h3></header><div class="eyebrow">Key domains</div><div class="chips static">${st.key_domains.map((d) => `<span class="chip">${esc(d)}</span>`).join('')}</div>
+          <div class="eyebrow" style="margin-top:12px">Acquisition routes</div><div class="chips static">${ps.segments.map((s) => `<span class="chip">${esc(s.route)}</span>`).join('')}</div>
+          <div class="eyebrow" style="margin-top:12px">Key insights</div><div class="insights">${st.insights.map((x) => `<div><b>${esc(x.value)}</b><span>${esc(x.label)}${x.tag ? ` <span class="tag ${esc(x.tag)}">${esc(x.tag)}</span>` : ''}</span></div>`).join('')}</div></div>
+      </div>
+      <div class="card"><header><h3>8-week executive roadmap</h3><span class="muted small">festival starts at the end of week 8</span></header>
+        <ol class="roadmap">${st.roadmap.map((r) => `<li class="${r.week < ps.campaign_week ? 'done' : r.week === ps.campaign_week ? 'now' : ''}"><b>W${r.week} · ${esc(r.phase)}</b><span>${esc(r.task)}</span><em>${dshort(E.weekEnd(plan, r.week))}</em></li>`).join('')}</ol>
+        <div class="cadence"><span class="eyebrow">Operating cadence</span>${st.cadence.map((c) => `<span><b>${esc(c.weeks)}</b> ${esc(c.step)}</span>`).join('')}<span class="eyebrow" style="margin-left:auto">Closed loop, weekly</span><span>${st.closed_loop.map(esc).join(' → ')}</span></div></div>
+      <div class="two">
+        <div class="card"><header><h3>Why Delhi as host</h3></header><div class="why-grid">${st.why_delhi.map((w) => `<div><b>${esc(w.title)}</b><span>${esc(w.text)}</span></div>`).join('')}</div></div>
+        <div class="card"><header><h3>Scenario bridge</h3><button class="btn sm" data-action="plan-tab" data-tab="scenario">Try your own →</button></header><div class="bridge">${st.scenarios.map((s) => `<div class="${s.name === 'Base case' ? 'base' : ''}"><span class="eyebrow">${esc(s.name)}</span><b>${L(s.cash_inr, 1)}</b><span>${s.deals} deals · ${L(s.signed_inr, 1)} signed · ${Math.round(s.collection_rate * 100)}%</span><span class="small muted">${esc(s.derivation)}</span></div>`).join('')}</div>
+          <div class="eyebrow" style="margin-top:14px">Risk control</div><div class="table-wrap"><table><thead><tr><th>Risk</th><th>Impact</th><th>Mitigation</th></tr></thead><tbody>${st.risks.map((r) => `<tr><td>${esc(r.risk)}</td><td>${pill(r.impact === 'High' ? 'stop' : r.impact === 'Medium' ? 'change' : 'keep', r.impact)}</td><td>${esc(r.mitigation)}</td></tr>`).join('')}</tbody></table></div></div>
+      </div>
+      <div class="two">
+        <div class="card"><header><h3>Prioritisation of initiative ideas</h3><span class="muted small">top five became the initiatives</span></header><div class="table-wrap"><table><thead><tr><th class="num">#</th><th>Idea</th><th class="num">Plan cash</th><th class="num">Impact</th><th class="num">Ease</th><th class="num">Score</th></tr></thead><tbody>
+          ${st.idea_ranking.map((r) => `<tr class="${r.chosen ? 'chosen' : 'muted'}"><td class="num">${r.rank}</td><td>${esc(r.idea)}${r.chosen ? ' <span class="tag calc">chosen</span>' : ''}</td><td class="num">₹${r.plan_cash_l}L</td><td class="num">${r.impact ?? '–'}</td><td class="num">${r.ease != null ? r.ease + '/5' : '–'}</td><td class="num"><b>${r.score}</b></td></tr>`).join('')}</tbody></table></div>
+          <p class="small muted">Impact is plan cash scaled to 100; ease is 5 minus the number of external dependencies.</p></div>
+        <div class="card"><header><h3>Double down, deprioritise, reject</h3></header><div class="ddr">
+          <div class="dd"><b>Double down</b>${st.decisions.double_down.map((x) => `<span>${esc(x)}</span>`).join('')}</div>
+          <div class="dp"><b>Deprioritise</b>${st.decisions.deprioritise.map((x) => `<span>${esc(x)}</span>`).join('')}</div>
+          <div class="rj"><b>Reject</b>${st.decisions.reject.map((x) => `<span>${esc(x)}</span>`).join('')}</div></div>
+          <div class="eyebrow" style="margin-top:14px">Sponsorship branding avenues</div><div class="chips static">${st.branding_avenues.map((d) => `<span class="chip">${esc(d)}</span>`).join('')}</div></div>
       </div>
 `,
-      bets: () => `      <div class="bets">${ps.bets.map(betCard).join('')}</div>
+      cash: () => `      <div class="grid">
+        <div class="card"><header><h3>Cash path</h3><span class="muted small">signed vs the weekly floor · amber 85–100%, red below 85%</span></header>${lineChart(series, [{ key: 'confirmed_cash_value_inr', name: 'Signed', color: 'var(--series-1)' }, { key: 'received_inr', name: 'Received', color: 'var(--series-3)' }, { key: 'floor', name: 'Signed floor', color: 'var(--ink-3)', dash: true, step: true }], { fmt: (v) => L(v, 1), aria: 'Cash path', w: 1100, h: 300 })}</div>
+        <div class="card"><header><h3>Checkpoints</h3><span class="muted small">${esc(st.payment_terms || '')}</span></header><div class="table-wrap"><table><thead><tr><th>Checkpoint</th><th class="num">Signed floor</th><th class="num">Due</th><th class="num">Green if received</th><th class="num">Signed</th><th class="num">Received</th><th>Band</th></tr></thead><tbody>${cpRows}</tbody></table></div></div>
+      </div>
+`,
+      bets: () => `      <div class="card"><header><h3>Initiative economics and gates</h3><span class="muted small">plan cash at ${Math.round(ps.targets.collection_rate * 100)}% collection · net = cash − budget</span></header><div class="table-wrap"><table><thead><tr><th>Initiative</th><th class="num">Cash</th><th class="num">Budget</th><th class="num">Net</th><th class="num">Hours</th><th class="num">Cash/hr</th><th class="num">Signed now</th><th>Gate</th></tr></thead><tbody>
+        ${ps.bets.map((b) => `<tr><td>${b.rank ? b.rank + ' · ' : 'A · '}${esc(b.name)}</td><td class="num">${L(b.plan_cash_inr, 2)}</td><td class="num">${L(b.plan_budget_inr, 2)}</td><td class="num">${L(b.plan_net_cash_inr, 2)}</td><td class="num">${b.hours_planned}</td><td class="num">${inr(b.plan_cash_per_hour_inr)}</td><td class="num">${L(b.signed_inr)}</td><td>${pill(b.gate.state)}</td></tr>`).join('')}${totalRow}</tbody></table></div></div>
+      <div class="bets">${ps.bets.map(betCard).join('')}</div>
 `,
       scenario: () => `        <div class="card"><header><h3>Scenario: reforecast the plan</h3><span class="tag calc">calc</span></header>
-          <div class="form">
-            <div class="wide"><div class="eyebrow" style="margin-bottom:4px">Assume unsold</div><div class="chips">${tiers.map((t) => `<label class="chip"><input type="checkbox" ${sc.exclude_tiers.includes(t) ? 'checked' : ''} data-change="scn-tier" data-k="${t}"> ${t}</label>`).join('')}</div></div>
-            <div class="wide"><div class="eyebrow" style="margin-bottom:4px">Drop bets</div><div class="chips">${sn.ws.plan.bets.map((b) => `<label class="chip"><input type="checkbox" ${sc.exclude_bets.includes(b.bet_id) ? 'checked' : ''} data-change="scn-bet" data-k="${b.bet_id}"> ${esc(b.name)}</label>`).join('')}</div></div>
-            <label>Collection rate: <b>${Math.round(sc.collection_rate * 100)}%</b><input type="range" min="0.5" max="1" step="0.05" value="${sc.collection_rate}" data-change="scn-rate"></label>
+          <div class="seg" role="group" aria-label="Scenario presets">${st.scenarios.map((s) => `<button data-action="scn-preset" data-name="${esc(s.name)}" aria-pressed="${sc.preset === s.name}">${esc(s.name)} · ${L(s.cash_inr, 1)}</button>`).join('')}</div>
+          <div class="form" style="margin-top:12px">
+            <div class="wide"><div class="eyebrow" style="margin-bottom:4px">Assume unsold</div><div class="chips">${tiers.filter((t) => t !== 'stretch').map((t) => `<label class="chip"><input type="checkbox" ${sc.exclude_tiers.includes(t) ? 'checked' : ''} data-change="scn-tier" data-k="${t}"> ${t}</label>`).join('')}</div></div>
+            <div class="wide"><div class="eyebrow" style="margin-bottom:4px">Drop initiatives</div><div class="chips">${plan.bets.map((b) => `<label class="chip"><input type="checkbox" ${sc.exclude_bets.includes(b.bet_id) ? 'checked' : ''} data-change="scn-bet" data-k="${b.bet_id}"> ${esc(b.name)}</label>`).join('')}</div></div>
+            <label class="chip" style="align-self:end"><input type="checkbox" ${sc.add_stretch ? 'checked' : ''} data-change="scn-stretch"> Sell the 4 stretch slots (+₹6L)</label>
+            <label>Collection rate: <b>${Math.round(scr.changes.collection_rate * 100)}%</b><input type="range" min="0.5" max="1" step="0.05" value="${scr.changes.collection_rate}" data-change="scn-rate"></label>
           </div>
           <div class="kpis" style="margin-top:12px">${kpi('Plan signed', L(scr.plan_signed_inr, 2), `${scr.plan_deals} deals · ${scr.vs_base.signed_delta_inr >= 0 ? '+' : ''}${L(scr.vs_base.signed_delta_inr)} vs base`)}${kpi('Plan cash', L(scr.plan_cash_inr, 2), `${scr.uplift_on_last_year_cash_pct >= 0 ? '+' : ''}${scr.uplift_on_last_year_cash_pct}% vs last year's ₹20.0L confirmed`)}${kpi('Pipeline-only cash', L(scr.live.projected_cash_inr, 2), 'signed to date + open deals weighted by stage')}</div>
-          <p class="muted small" style="margin-top:6px">Task 1 checks: title unsold → ₹17.0L; both signatures unsold → ₹16.15L; 70% collection → ₹16.8L.</p></div>
+          <p class="muted small" style="margin-top:6px">Deck bridge: ${st.scenarios.map((s) => `${esc(s.name)} ${L(s.cash_inr, 1)} (${s.deals} deals)`).join(' · ')}. ${sc.preset ? `Preset: ${esc(sc.preset)}${scr.changes.excluded_properties.length ? ` drops ${scr.changes.excluded_properties.join(', ')}` : ''}.` : ''}</p></div>
 `,
-      inventory: () => `<div class="two">        <div class="card"><header><h3>Inventory: 24 properties</h3><span class="muted small">${tiers.map((t) => `${t} ${ps.inventory.by_tier[t].sold}/${ps.inventory.by_tier[t].total}`).join(' · ')}</span></header>
-          <div class="inv">${ps.inventory.properties.map((pp) => `<div class="${pp.status}" data-tip="${esc(pp.name + (pp.deal_brand ? ' · ' + pp.deal_brand + ' ' + L(pp.deal_value_inr) : ''))}"><b>${esc(pp.property_id)} · ${esc(pp.tier)}</b><span class="small">${esc(pp.name)}</span><span class="small">${pill(pp.status)} ${L(pp.list_price_inr, 1)} list</span></div>`).join('')}</div></div>
+      inventory: () => `<div class="two">        <div class="card"><header><h3>Inventory: ${ps.inventory.properties.length} properties</h3><span class="muted small">${tiers.map((t) => `${t} ${ps.inventory.by_tier[t].sold}/${ps.inventory.by_tier[t].total}`).join(' · ')}</span></header>
+          <p class="small muted" style="margin-top:0">18 base deals (₹24L signed) plus 4 stretch slots (₹6L). Premium deals are the 3 untested ~₹3L sales.</p>
+          <div class="inv">${ps.inventory.properties.map((pp) => `<div class="${pp.status}" data-tip="${esc(pp.name + ' · ' + (pp.avenues || []).join(', ') + (pp.deal_brand ? ' · ' + pp.deal_brand + ' ' + L(pp.deal_value_inr) : ''))}"><b>${esc(pp.property_id)} · ${esc(pp.tier)}</b><span class="small">${esc(pp.name)}</span><span class="small">${pill(pp.status)} ${L(pp.base_realised_inr, 2)}</span></div>`).join('')}</div></div>
       </div>      <div class="card"><header><h3>Budget and capacity</h3><span class="tag assumption">assumption</span></header><div class="kpis">
-        ${kpi('Acquisition budget', L(ps.budget.acquisition_inr, 2), `${L(ps.budget.spend_to_date_inr)} fulfilment committed so far`)}
-        ${kpi('Fulfilment', L(ps.budget.fulfilment_current_inr, 2), `plan ${L(ps.budget.fulfilment_plan_inr, 1)} · ${ps.budget.fulfilment_current_inr > ps.budget.fulfilment_plan_inr ? `<b style="color:var(--bad)">${L(ps.budget.fulfilment_current_inr - ps.budget.fulfilment_plan_inr)} over, contingency ${L(ps.budget.contingency_inr, 1)}</b>` : 'within plan'}`)}
-        ${kpi('Team hours', `${ps.capacity.hours_logged_bets}`, `logged of ${ps.capacity.hours_planned_bets} planned on bets · ${ps.capacity.hours_total} total capacity`, (100 * ps.capacity.hours_logged_bets) / ps.capacity.hours_planned_bets)}
+        ${kpi('Initiative budget', L(ps.plan_totals.budget_inr, 1), `acquisition ${L(ps.budget.acquisition_inr, 2)} · delivery ${L(ps.budget.fulfilment_plan_inr, 2)} · ${L(ps.budget.spend_to_date_inr)} spent so far`)}
+        ${kpi('Net cash (plan)', L(ps.plan_totals.net_inr, 1), `${L(ps.plan_totals.cash_inr, 1)} cash − ${L(ps.plan_totals.budget_inr, 1)} budget`)}
+        ${kpi('Team hours', `${ps.capacity.hours_logged_bets}`, `logged of ${ps.capacity.hours_planned_bets} planned · ${inr(ps.plan_totals.cash_per_hour_inr)} plan cash per hour`, (100 * ps.capacity.hours_logged_bets) / ps.capacity.hours_planned_bets)}
       </div></div>`,
     };
     return `
-      ${pageHead('Bets & cash', `Are we on the path to ₹20.4L cash? Week ${ps.campaign_week} of ${ps.weeks_total} · T−${ps.t_minus_days} · base ${L(ps.targets.base_signed_inr, 1)} signed → ${L(ps.targets.base_cash_inr, 2)} cash at ${Math.round(ps.targets.collection_rate * 100)}% collection.`, [
+      ${pageHead('Initiatives & cash', `Are we on the path to ₹20.4L cash? Week ${ps.campaign_week} of ${ps.weeks_total}${ps.roadmap_phase ? ` (${esc(ps.roadmap_phase.phase)})` : ''} · T−${ps.t_minus_days} · base ${L(ps.targets.base_signed_inr, 1)} signed → ${L(ps.targets.base_cash_inr, 2)} cash at ${Math.round(ps.targets.collection_rate * 100)}% collection.`, [
+        '<b>Strategy</b>: the RANGREZ plan on one page: funnel, allocation, roadmap, scenario bridge, risks and what to double down on.',
+        '<b>Initiatives</b>: Pronite, Spotlight, Arena, Samvedna and Connect plus the title anchor. Open <b>Execution matrix and weekly signals</b> on a card to enter this week\'s metric; the gate recomputes.',
         '<b>Cash path</b>: signed and received cash against the weekly floor. Amber is 85–100% of the floor, red is below 85%.',
-        '<b>Bets</b>: each bet has a gate (scale, change or stop). Open <b>Gate rule and weekly signals</b> on a card to enter this week\'s signals; the gate recomputes.',
-        '<b>What if</b>: tick tiers or bets as unsold, or move the collection rate, to reforecast the plan.',
-        '<b>Inventory & budget</b>: the 24 sellable properties, spend and team hours.'])}
+        '<b>What if</b>: pick Downside, Base or Stretch, or tick tiers and initiatives as unsold, to reforecast the plan.'])}
       <div class="seg" role="group" aria-label="Plan sections" data-tour="plan-tabs">${TABS.map(([k, t]) => `<button data-action="plan-tab" data-tab="${k}" aria-pressed="${tab === k}">${t}</button>`).join('')}</div>
-      ${(parts[tab] || parts.cash)()}`;
+      ${(parts[tab] || parts.strategy)()}`;
   }
   function signalInputs(b) {
-    const s = b.signals || {}; const id = esc(b.bet_id);
-    const num = (k, lab) => `<label>${lab}<input type="number" min="0" value="${s[k] ?? ''}" data-change="bet-signal" data-bet="${id}" data-k="${k}"></label>`;
-    const bool = (k, lab) => `<label>${lab}<select data-change="bet-signal" data-bet="${id}" data-k="${k}" data-bool="1"><option value="" ${s[k] == null ? 'selected' : ''}>unknown</option><option value="true" ${s[k] === true ? 'selected' : ''}>yes</option><option value="false" ${s[k] === false ? 'selected' : ''}>no</option></select></label>`;
+    const s = b.signals || {}; const id = esc(b.bet_id); const g = b.gate || {};
+    const num = (k, lab, step) => `<label>${lab}<input type="number" min="0" ${step ? `step="${step}"` : ''} value="${s[k] ?? ''}" data-change="bet-signal" data-bet="${id}" data-k="${k}"></label>`;
     switch (b.gate_type) {
       case 'title': return num('qualified_buyers', 'Qualified buyers') + num('proposal_week', 'Proposal week');
-      case 'talent': return num('qualified_calls', 'Qualified calls');
-      case 'comfort': return `<label>Delivery quote (₹)<input type="number" min="0" step="1000" value="${b.fulfil_quote_inr ?? ''}" data-change="bet-field" data-bet="${id}" data-k="fulfil_quote_inr"></label>`;
-      case 'creator': return bool('sample_reviewed', 'Sample reviewed') + bool('rights_cleared', 'Rights cleared');
-      case 'circuit': return num('societies_committed', 'Societies committed');
-      case 'trail': return bool('rehearsal_passed', 'Rehearsal passed') + `<label>Rehearsal date<input type="date" value="${esc(s.rehearsal_date || '')}" data-change="bet-signal" data-bet="${id}" data-k="rehearsal_date"></label>`;
+      case 'metric': return g.auto ? `<p class="small muted">${esc(g.metric_label)} is computed from signed deals.</p>` : num(g.metric, `${g.metric_label}${g.unit === 'pct' ? ' (%)' : g.unit === 'inr' ? ' (₹)' : ''}`, g.unit === 'inr' ? 10000 : null);
       default: return '';
     }
   }
+
 
   // ---------- TASKS ----------
   function viewTasks() {
@@ -666,6 +713,7 @@
       case 'nav-open': setNav(true); break;
       case 'nav-close': setNav(false); break;
       case 'plan-tab': App.f.planTab = el.dataset.tab; render(); break;
+      case 'scn-preset': { const pr = App.ws.plan.scenarios.find((x) => x.name === el.dataset.name); App.f.scenario = { preset: pr.name, exclude_tiers: [], exclude_bets: [], add_stretch: false, collection_rate: pr.collection_rate }; render(); break; }
       case 'asof-latest': App.asOf = App.bases[App.wsId].workspace.default_as_of; App.recompute(); render(); break;
       case 'switch-ws': App.setWorkspace(el.dataset.id); break;
       case 'close-drawer': closeDrawer(); break;
@@ -710,6 +758,7 @@
       case 'bet-signal': { let v = el.value; if (el.dataset.bool) v = v === '' ? null : v === 'true'; else if (el.type === 'number') v = v === '' ? null : Number(v); await App.edit('bet_update', { bet_id: el.dataset.bet, signals: { [el.dataset.k]: v } }, { toast: 'Signal saved; gate recomputed' }); break; }
       case 'bet-field': await App.edit('bet_update', { bet_id: el.dataset.bet, [el.dataset.k]: el.value === '' ? null : Number(el.value) }, { toast: 'Saved; gate recomputed' }); break;
       case 'scn-tier': case 'scn-bet': { const sc = App.f.scenario || { exclude_tiers: [], exclude_bets: [], collection_rate: App.ws.settings.collection_rate }; const arr = k === 'scn-tier' ? sc.exclude_tiers : sc.exclude_bets; const i = arr.indexOf(el.dataset.k); if (el.checked && i < 0) arr.push(el.dataset.k); if (!el.checked && i >= 0) arr.splice(i, 1); App.f.scenario = sc; render(); break; }
+      case 'scn-stretch': { const sc = App.f.scenario || { exclude_tiers: [], exclude_bets: [], collection_rate: App.ws.settings.collection_rate }; sc.add_stretch = el.checked; App.f.scenario = sc; render(); break; }
       case 'scn-rate': { const sc = App.f.scenario || { exclude_tiers: [], exclude_bets: [], collection_rate: App.ws.settings.collection_rate }; sc.collection_rate = Number(el.value); App.f.scenario = sc; render(); break; }
       default: break;
     }

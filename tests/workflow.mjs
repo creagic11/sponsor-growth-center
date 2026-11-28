@@ -229,13 +229,13 @@ await p.selectOption('#ws-select', 'dl27');
 await p.evaluate(() => { location.hash = 'plan'; });
 await p.waitForSelector('.seg'); await p.click('[data-action="plan-tab"][data-tab="bets"]');
 await p.waitForSelector('.bets');
-const b4before = await p.evaluate(() => window.GCEngine.planStatus(window.GCApp.snap).bets.find((b) => b.bet_id === 'B4').gate.state);
-await p.locator('input[data-bet="B4"][data-k="societies_committed"]').evaluate((i) => { i.closest('details').open = true; });
-await p.locator('input[data-bet="B4"][data-k="societies_committed"]').fill('3');
-await p.locator('input[data-bet="B4"][data-k="societies_committed"]').dispatchEvent('change');
+const b4before = await p.evaluate(() => window.GCEngine.planStatus(window.GCApp.snap).bets.find((b) => b.bet_id === 'PRONITE').gate.state);
+await p.locator('input[data-bet="PRONITE"][data-k="artist_deals"]').evaluate((i) => { i.closest('details').open = true; });
+await p.locator('input[data-bet="PRONITE"][data-k="artist_deals"]').fill('3');
+await p.locator('input[data-bet="PRONITE"][data-k="artist_deals"]').dispatchEvent('change');
 await p.waitForTimeout(400);
-const b4after = await p.evaluate(() => window.GCEngine.planStatus(window.GCApp.snap).bets.find((b) => b.bet_id === 'B4').gate.state);
-check('B4 gate change → on_track after 3 societies', b4before === 'change' && b4after === 'on_track', [b4before, b4after]);
+const b4after = await p.evaluate(() => window.GCEngine.planStatus(window.GCApp.snap).bets.find((b) => b.bet_id === 'PRONITE').gate.state);
+check('Pronite gate change → scale after 3 major acts', b4before === 'change' && b4after === 'scale', [b4before, b4after]);
 
 // 8) reset
 await p.evaluate(() => { location.hash = 'data'; });

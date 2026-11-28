@@ -12,11 +12,11 @@
 
   const STEPS = [
     { center: true, bot: true, title: 'Welcome to Sponsor Growth Center',
-      text: 'This is the command center for raising sponsorship cash for the Delhi festival. A one-minute tour shows where everything is. You can skip it and replay it any time from the menu.' },
+      text: 'This is the command center for raising sponsorship cash for RANGREZ, the Delhi festival. A one-minute tour shows where everything is. You can skip it and replay it any time from the menu.' },
     { sel: () => (narrow() ? '.menu-btn' : '#side .nav'), side: () => (narrow() ? 'bottom' : 'right'), title: 'Six pages, one job each',
-      text: '<b>Overview</b> says where we stand. <b>Campaigns</b> says what to scale or stop. <b>Deals</b> and <b>Tasks</b> are where you update the work. <b>Bets & cash</b> tracks the Delhi 2027 plan. <b>Data & settings</b> holds targets, rules and your change log.' },
+      text: '<b>Overview</b> says where we stand. <b>Campaigns</b> says what to scale or stop. <b>Deals</b> and <b>Tasks</b> are where you update the work. <b>Initiatives & cash</b> tracks the RANGREZ 2027 plan. <b>Data & settings</b> holds targets, rules and your change log.' },
     { sel: '.controls', title: 'Choose the data and the date',
-      text: '<b>Workspace</b> switches between last year\'s real dataset and the simulated Delhi 2027 plan. <b>Show data as of</b> rewinds every number to an earlier day, so you can see what the team knew then.' },
+      text: '<b>Workspace</b> switches between last year\'s real dataset and the simulated RANGREZ 2027 plan. <b>Show data as of</b> rewinds every number to an earlier day, so you can see what the team knew then.' },
     { sel: '[data-tour="brief"]', title: 'Start every visit here',
       text: 'The briefing answers "are we on track?" in one line and lists the three things to do next. <b>Create task</b> turns any of them into an assigned task.' },
     { sel: '[data-tour="kpis"]', title: 'The headline numbers',

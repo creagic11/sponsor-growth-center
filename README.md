@@ -1,16 +1,16 @@
-# Sponsor Growth Center: Task 2, Challenge B (Sponsorship growth, Delhi festival)
+# Sponsor Growth Center (Spons.ai): Task 2, Challenge B (Sponsorship growth for RANGREZ, Delhi)
 
 **Live demo:** https://sponsor-growth-center-three.vercel.app/ (deployed on Vercel from this repository).
 
 A static website with one small serverless function: no sign-in and no build step. Your edits are saved in your browser, and **Data & settings → Reset** restores the original dataset exactly. The AI analyst works for every visitor with no setup (a built-in Google Gemini key held on the server). Visitors can use their own Google Gemini, Anthropic Claude or OpenAI key instead.
 
-The Growth Center is the operating tool behind the Task 1 plan: commit to **₹20.4L pre-festival cash (₹24L signed × 85% collected)**, with a gated stretch to ₹27L. It does four things the assignment asks for, and a fifth for the bonus:
+The Growth Center is the operating tool behind the RANGREZ strategy deck (Task 1): commit to **₹20.4L pre-festival cash (₹24L signed × 85% collected)**, with a gated stretch to ₹27L. It does four things the assignment asks for, and a fifth for the bonus:
 
 | Assignment ask | Where it lives in the app |
 |---|---|
 | **Measure**: funnel, campaign KPIs, targets vs actuals, conversion, budgets, projections | Overview (KPI tiles, brand→deal funnel, targets-vs-actuals by week), Campaigns (per-route KPIs, budget and spend, cost per deal), Deals (pipeline and forecast) |
 | **Diagnose**: what works, bottlenecks, drivers | Funnel "largest drop", Needs attention list, per-campaign verdict with its reason, idle-deal detection, bet gates |
-| **Support decisions**: scale / change / stop | Rule-based verdict on every campaign and bet, each showing its rule; scenario reforecast on Bets & cash |
+| **Support decisions**: scale / change / stop | Rule-based verdict on every campaign and initiative, each showing its rule; scenario reforecast on Initiatives & cash |
 | **Manage execution**: campaigns, tasks, owners, deadlines | Edit deal stages, log interactions, create and edit campaigns, budgets, owners, targets, tasks and payments. Every edit persists and the analytics recompute at once |
 | **AI Growth Analyst** (brownie points) | Opens from the floating robot at the bottom right as a resizable side panel (full screen on phones), ready with no setup. It answers from live app data through 16 tools, answers in a short fixed shape (a bold one-line answer, then a small table or up to 4 bullets, then one next step, under 150 words), tags computed numbers CALC and plan figures ASSUMPTION (everything else is FACT), says when the data cannot answer, and drafts tasks or changes that are saved only when you press **Confirm** |
 
@@ -21,7 +21,7 @@ The Growth Center is the operating tool behind the Task 1 plan: commit to **₹2
 | Workspace | What it is | Why it exists |
 |---|---|---|
 | **CampusFest 2025** (source) | The supplied `Sponsor Dataset.xlsx`, converted losslessly (all raw rows kept). Default "as of" date 20 Apr 2025. | The original dataset must stay available for chatbot testing. It is never modified: edits are stored separately and **Data & settings → Reset** restores it exactly. |
-| **Delhi Fest 2027 · live plan (simulated)** | The Task 1 plan (routes, five bets plus title, 24-property inventory, ramp, payment terms, cash path) with a deterministic simulated first four weeks of execution (seed 2027, "today" = 26 Feb 2027, end of week 4, T−42). | Shows how the team would run the Task 1 plan week by week: gates, cash path and scenarios. **Every Delhi number is simulated** and labelled as such in the app. |
+| **RANGREZ 2027 · live plan (simulated)** | The strategy deck's plan (channels, allocation, five initiatives plus title anchor, execution matrix, 8-week roadmap, 22-property inventory, scenario bridge, risks, payment terms, cash path) with a deterministic simulated first four weeks of execution (seed 2027, "today" = 12 Mar 2027, end of week 4 of 8 (Propose), T−28; festival 9–10 Apr 2027). | Shows how the team would run the RANGREZ plan week by week: gates, cash path and scenarios. **Every RANGREZ execution number is simulated** and labelled as such in the app. |
 
 Switch with the **Workspace** selector. The **Data as of** date lets you go back in time: everything is recomputed from records up to the end of that day (IST).
 
@@ -29,7 +29,7 @@ Switch with the **Workspace** selector. The **Data as of** date lets you go back
 
 ## 2. Research and sources
 
-The Delhi plan comes from the Task 1 content pack (`Three_Slide_Content_Pack.pdf`). Sources and how far each was confirmed:
+The RANGREZ plan comes from the Task 1 strategy deck (headline, funnel, allocation, initiatives, execution matrix, roadmap, scenarios, risks). Market research behind it came from the Task 1 content pack. Sources and how far each was confirmed:
 
 | Claim used | Source status |
 |---|---|
@@ -117,72 +117,80 @@ projected = confirmed to date + Σ over open deals (value × p(stage, campaign, 
 
 The shipped method still overshoots by about 4 deals. The app labels it CALC with the caveat that probabilities ignore timing.
 
-### 4.5 Delhi plan: route pace and gates
+### 4.5 RANGREZ plan: channel pace
 
-Each route is measured against the Task 1 ramp. By the end of week 4 the plan expects 25 of 62 conversations, 12 of 36 proposals and ₹4L of ₹24L signed (ASSUMPTION: the ramp shape).
+Each channel is measured against the 8-week roadmap ramp (ASSUMPTION): by the end of week 4 (Propose) the plan expects 50 of 62 conversations, 18 of 36 proposals and ₹3.5L of ₹24L signed; all 36 proposals by week 5; signing closes at the end of week 6. Channel plans come straight from the deck's channel split:
 
-```
-pace(metric) = actual ÷ expected-by-now
-```
+| Channel | Accounts | Wins | Signed (plan) |
+|---|---|---|---|
+| Warm referrals | 30 | 7 | ₹12.5L |
+| Inbound | 20 | 5 | ₹7.0L |
+| Repeat sponsors | 60 | 2 | ₹2.5L |
+| Local/regional | 40 | 4 | ₹2.0L |
+| **Total** | **150** | **18** | **₹24.0L** |
 
-- **Scale**: pace ≥ 1 on every metric.
-- **Change**: the lowest pace is below 0.7.
-- **Stop**: conversations below 0.5 from week 4.
-- **Keep**: otherwise.
+Funnel (deck): 150 accounts → 62 conversations (41%) → 36 proposals (58%) → 18 wins (50%) → ₹24L signed; 12% of accounts become wins. A channel is **Stop** below 50% of conversation pace by week 4, **Change** when any stage is below 70% of pace, **Scale** when every stage is at or above pace, otherwise **Keep**.
 
-The inbound route also has the Task 1 gate: **≥ 8 enquiries by the end of week 4, else move 20 pod hours to warm asks.** The simulation has 6, so the verdict is Change and the action is shown.
+### 4.6 Initiatives and the execution matrix (deck slides 3, 6 and 9)
 
-Week 4 result: Warm = Scale, Inbound = Change (6 against a gate of 8), Evidence-led = Change, Local = Keep.
+Five initiatives plus the title anchor. Plan cash = planned signed × 85%; net = cash − budget; cash/hr = cash ÷ planned hours. The app reproduces the deck's table exactly:
 
-### 4.6 Bet gates (Task 1, Slide 3)
+| Initiative | Signed plan | Cash | Budget | Net | Hours | Cash/hr |
+|---|---|---|---|---|---|---|
+| Title anchor | ₹4.00L | ₹3.40L | ₹0.50L | ₹2.90L | 80 | ₹4,250 |
+| RANGREZ Pronite | ₹6.25L | ₹5.31L | ₹1.05L | ₹4.26L | 150 | ₹3,542 |
+| RANGREZ Spotlight | ₹3.75L | ₹3.19L | ₹0.65L | ₹2.54L | 240 | ₹1,328 |
+| RANGREZ Arena | ₹3.50L | ₹2.98L | ₹1.25L | ₹1.72L | 270 | ₹1,102 |
+| RANGREZ Samvedna (CSR) | ₹3.50L | ₹2.98L | ₹0.30L | ₹2.68L | 150 | ₹1,983 |
+| RANGREZ Connect (intern drive) | ₹3.00L | ₹2.55L | ₹0.45L | ₹2.10L | 140 | ₹1,821 |
+| **Σ RANGREZ** | **₹24.0L** | **₹20.4L** | **₹4.2L** | **₹16.2L** | **1,030** | **₹1,981** |
 
-Each bet has typed signals (societies committed, qualified calls, the comfort quote and so on) that you can edit on Bets & cash, and the gate re-evaluates at once. Examples:
+Each initiative's gate is the deck's Property Execution Matrix. The weekly metric is entered on the initiative card (Spotlight's is computed from signed deals), and the gate recomputes:
 
-- **Comfort Partner (B2)**: Stop when the quote is above ₹0.8L. The simulated quote of ₹1.68L triggers Stop, with cash per ₹ of 1.8.
-- **Culture Circuit (B4)**: Scale needs 3 societies. With 2 it shows Change; entering 3 flips it to On track (this is covered by the workflow test).
+| Initiative | Key metric | Success signal → Scale | Trigger → Change | Action |
+|---|---|---|---|---|
+| Spotlight | Revenue vs ₹3.75L target | ≥ 90% by wk 5 | < 70% by wk 5 | Increase outreach & offer premium slots |
+| Arena | Stall bookings | ≥ 80% by wk 5 | < 60% by wk 5 | Reprice zones, bundle with events |
+| Pronite | Major acts confirmed | ≥ 3 | < 2 by wk 4 | Boost artist budget, leverage alumni network |
+| Connect | IITs onboard | ≥ 3 | < 2 by wk 5 | Activate alumni & industry outreach |
+| Samvedna | CSR commitments | ≥ ₹10L by wk 5 | < ₹5L by wk 5 | Engage new CSR partners |
+| Title anchor | Proposal and signature | proposal by wk 3, signed by wk 5 | no proposal by wk 4; Stop if unsigned by wk 6 | Split into two premium packages |
+
+Below the trigger before its check week the gate shows **Watch**; between trigger and success after the check week it also shows Watch. At the simulated week 4: Pronite **Change** (1 act), Connect **Scale** (3 IITs), Title **On track**, Spotlight, Arena and Samvedna **Watch**.
 
 ### 4.7 Cash path
 
-Checkpoints are derived from the 60/30/10 payment terms (ASSUMPTION) with a 7-day payment lag:
-
 | Checkpoint | Green | Amber | Red |
 |---|---|---|---|
-| Signed-value checkpoints (weeks 4, 5, 7) | at or above the floor | 85–100% of the floor | below 85% of the floor |
-| Received cash, week 8 | ≥ ₹20.4L (94.4% of ₹21.6L due, which is the base case at 85% collection) | in between | < ₹18.0L (83.3% of due, the 75% downside) |
+| End wk 4 (Propose) | signed ≥ ₹3.5L | 85–100% of floor | below 85% |
+| End wk 5 (Negotiate) | signed ≥ ₹12L | 85–100% | below 85% |
+| End wk 6 (Close, T−14) | signed ≥ ₹24L | 85–100% | below 85% |
+| End wk 7 (Collect) | received ≥ ₹13.0L (90% of ₹14.4L due) | in between | < ₹10.8L |
+| Festival start (Upside) | received ≥ ₹20.4L (base, 85%) | in between | < ₹18.0L (75%) |
 
-Week 4 in the simulation: ₹3.5L signed against a floor of ₹4.0L, so the band is **amber**.
+Payment terms (ASSUMPTION): 60% on signing (due 7–10 days after), 30% before the festival, 10% after the event.
 
-### 4.8 Scenario reforecast (reproduces Task 1)
+### 4.8 Scenario bridge (reproduces the deck)
 
-```
-plan cash = Σ planned deal values (after exclusions) × collection rate
-```
+Inventory is 22 properties: the 18 base deals (₹24L signed: title ₹4L, three untested premium deals at ₹3L for Pronite, Samvedna and Connect, partners and associates) plus 4 stretch slots at ₹1.5L. Each property is tagged with its branding avenues (the deck's 12).
 
-| Scenario | Task 1 | App |
+| Scenario | Deck | App (What if presets) |
 |---|---|---|
-| Base (₹24L signed × 85%) | ₹20.4L | ₹20.4L |
-| Title unsold | ₹17.0L | ₹17.0L |
-| Both signature packages unsold | ₹16.15L | ₹16.15L |
-| 70% collection | ₹16.8L | ₹16.8L |
-| Core only (15 deals) | ₹12.75L | ₹12.75L |
+| Downside | ₹9L, 12 deals | ₹9.0L: drop the 3 premiums (₹9L at risk) and three ₹1L partners, 75% collection |
+| Base case | ₹20.4L, 18 deals | ₹20.4L: 18 deals × 85% |
+| Stretch | ₹27L, 22 deals | ₹27.0L: base + 4 stretch slots (₹30L signed) × 90% |
 
-The scenario also reports the live pipeline projection (signed to date plus the weighted open pipeline), so plan and reality sit side by side.
-
----
+You can also tick tiers or initiatives as unsold and move the collection rate. All three are checked in `tests/engine.test.mjs`.
 
 ## 5. Prioritisation framework
 
-From Task 1:
+From the deck (slide 6): ten ideas were scored on impact (plan cash scaled to 100), confidence and ease (5 minus external dependencies). The top five became the initiatives: Pronite 7.3, Spotlight 6.8, Arena 6.0, CSR/Samvedna 5.3, Intern Drive/Connect 5.1. Below the line: Alumni Night 3.9, Startup Alley 3.7, Esports Arena 3.4, Mobility Partner 3.3, Wellness Lounge 3.3.
 
-- **Impact × Confidence × Ease** (each 1–5) ranks the bets: Talent-to-Stage 80, Comfort Partner 48, Creator Studio 36, Culture Circuit 27, Discovery Trail 8. The title is an anchor, not a ranked bet.
-- **Two efficiency checks**: cash per ₹ of budget, and cash per team-hour.
+- **Double down:** warm introductions, Talent-to-Stage (Spotlight competitions), confirm if the ₹0.7L quote holds. **Deprioritise:** extra campuses beyond 3, Samvedna until it is measured. **Reject:** mass cold outreach, title-only dependence, barter over cash.
+- The **Strategy** tab on Initiatives & cash shows all of this next to the live numbers: the funnel, channel split, the ₹24L allocation by sponsor type (banks ₹6L, PSU/energy/oil ₹6L, corporate/tech/mobility ₹5L, alumni & founder ₹4L, category partners ₹3L) with signed and open pipeline per segment, the 12 key domains, Why Delhi, the 8-week roadmap with the current week highlighted, operating cadence, the closed loop (monitor → diagnose → assign → execute → verify, weekly), the scenario bridge and the risk table.
+- The analyst has the deck's numbers in its context and must show its working when asked where to put hours.
 
-The Growth Center keeps the framework live:
-
-- Bets & cash lists the bets in their I×C×E rank order, with each bet's planned cash per ₹ and cash per hour beside the **validated** versions computed from signed deals, logged spend and logged hours.
-- The analyst has the Task 1 ranking in its context, uses it when asked where to put hours, and must show the calculation.
-
-**Needs attention** collects campaign and bet verdicts, cash-path bands, overdue invoices and tasks, idle deals and brands met without a deal, sorted by severity (stop, then change, then watch). Each item has a **Create task** button that pre-fills the owner and due date.
+**Needs attention** collects campaign and initiative verdicts, cash-path bands, overdue invoices and tasks, idle deals and brands met without a deal, sorted by severity (stop, then change, then watch). Each item has a **Create task** button that pre-fills the owner and due date.
 
 ---
 
@@ -195,7 +203,7 @@ data/*.json ──► materialize(base, edits) ──► snapshot(ws, asOf) ─�
      (localStorage, this browser)                                                                    app.js views (vanilla JS + inline SVG)
 ```
 
-- **Event-sourced edits.** Each change (a deal stage, task, campaign budget, target, payment, bet signal or setting) is a typed edit. It is validated, then appended with an effective timestamp. The base data is never mutated, so Reset is lossless and the as-of view applies only the edits made by that date.
+- **Event-sourced edits.** Each change (a deal stage, task, campaign budget, target, payment, initiative signal or setting) is a typed edit. It is validated, then appended with an effective timestamp. The base data is never mutated, so Reset is lossless and the as-of view applies only the edits made by that date.
 - **Persistence.** Edits are saved in the visitor's browser (`localStorage`, key `gc_edits_v1_<workspace>`). Each visitor has their own copy, starting from the original data. Undo removes one edit; Reset removes them all. Edits can be exported as JSON from Data & settings. If the browser blocks storage, the header says so and edits last until the page closes.
 - **No framework, no build step.** Six files at the repository root: `index.html`, `styles.css`, `engine.js`, `store.js`, `ai.js`, `app.js`, plus `data/`. Charts are hand-built SVG with hover tooltips and legends. Light and dark themes. Responsive down to a 390px phone, with no horizontal scroll (tested).
 
@@ -215,7 +223,7 @@ The model then calls tools that run the same engine functions the screens use:
 |---|---|
 | Read | `get_overview`, `get_campaigns`, `get_funnel`, `list_deals`, `get_brand`, `get_forecast`, `get_trend`, `get_bottlenecks`, `get_plan_status`, `run_scenario`, `list_tasks`, `query_records` (generic filter / group / aggregate over any table), `get_data_coverage` |
 | Arithmetic | `calculate`: every derived number must go through it, so no mental maths |
-| Actions (propose only) | `propose_task`, `propose_update` (deal stage, campaign status, budget, owner, target, bet signal, payment) |
+| Actions (propose only) | `propose_task`, `propose_update` (deal stage, campaign status, budget, owner, target, initiative signal, payment) |
 
 **Rules the model follows:**
 
@@ -224,7 +232,7 @@ The model then calls tools that run the same engine functions the screens use:
 - Answer format: one bold answer line, then a table when comparing 3+ items (max 6 rows, 4 columns) or up to 4 one-line bullets, then a **Next:** action; 150 words at most.
 - Answer "the data cannot answer this" and say what would be needed, instead of guessing.
 - Ask a clarifying question when the request is ambiguous.
-- Keep the Task 1 strategy in view (for example, do not recommend cold outreach without new evidence).
+- Keep the RANGREZ strategy in view (for example, do not recommend cold outreach without new evidence).
 
 **Insight to action, with confirmation.**
 
@@ -252,7 +260,7 @@ Your own key is stored only in that browser's `localStorage`, sent only to the c
 - "If Warm Partner Introductions had won 2 more deals, what would the confirmed rate be?"
 - "How much cash have we actually received?" (the correct answer is that the data cannot say)
 - Edit a deal to Confirmed, then ask "how many are confirmed now?"
-- Delhi: "Reforecast if the title sponsor does not sign." / "The Comfort Partner quote came in high. What should we do?" / "Create a task for the inbound gate miss."
+- RANGREZ: "Which initiative should we double down on?" / "Pronite has only 1 major act. What should we do?" / "Reforecast the downside: the 3 premium deals do not sign." / "Create a task for the inbound gate miss."
 
 ---
 
@@ -262,12 +270,12 @@ Your own key is stored only in that browser's `localStorage`, sent only to the c
 |---|---|---|---|
 | A1 | Collection rate 85% (base), 75% (downside), 90% (stretch) | Cash path, scenarios | Yes (settings, scenario) |
 | A2 | Payment terms 60/30/10, first payment 7 days after signing | Cash path | Plan data |
-| A3 | Stage priors 0.10 / 0.20 / 0.50 / 0.65 when fewer than 8 deals have closed | Forecast (Delhi) | Yes |
+| A3 | Stage priors 0.10 / 0.20 / 0.50 / 0.65 when fewer than 8 deals have closed | Forecast (RANGREZ) | Yes |
 | A4 | Shrinkage k = 3; idle prior 0.25 | Forecast | Yes |
 | A5 | Verdict thresholds (§4.3) | Campaign verdicts | Yes |
 | A6 | Ramp shape 25/62 conversations, 12/36 proposals, ₹4L/₹24L signed by week 4 | Route pace | Plan data |
-| A7 | Bet owners, hours and I×C×E scores | Bets & cash | Bet signals editable |
-| A8 | Delhi 2027 execution data (brands, interactions, deals, payments, quotes) | The whole Delhi workspace | Simulated, deterministic |
+| A7 | Initiative owners, budget split (acquisition vs delivery), hours and idea scores | Initiatives & cash | Initiative signals editable |
+| A8 | RANGREZ 2027 execution data (brands, interactions, deals, payments, quotes) | The whole RANGREZ workspace | Simulated, deterministic |
 | A9 | "As of" means the end of the day in IST; edits made in the app take effect at 20:00 IST on the as-of date | Snapshots | n/a |
 | A10 | Target counts include in-kind deals (as the dataset's targets do); the cash commitment counts cash only | KPIs | n/a |
 
@@ -297,7 +305,7 @@ python3 -m http.server 8000      # then open http://localhost:8000/
 
 | Command | What it checks |
 |---|---|
-| `node tests/engine.test.mjs` | 16 checks: KPIs, verdicts, as-of, backtest, scenarios, gates |
+| `node tests/engine.test.mjs` | 18 checks: KPIs, verdicts, as-of, backtest, deck scenario bridge (₹9L / ₹20.4L / ₹27L), cash per hour, gates |
 | `node tests/workflow.mjs` | 29 end-to-end checks in Chromium, with scripted stand-ins for the built-in analyst (Gemini format) and the OpenAI API that call the app's real tools (see below) |
 | `node tests/api.test.mjs` | 9 checks on `api/chat.js`: key never exposed, fixed model, only allowed fields forwarded, other origins refused, rate limit |
 | `node tests/smoke.mjs` | Every view in both workspaces with no console errors |
@@ -314,7 +322,7 @@ The workflow test covers:
 - the briefing leading the overview, Undo reversing an edit, the guided tour (starts on a first visit, Skip works, never returns, replays from the menu), the robot opening and closing the analyst panel, dragging to resize it, Esc, and the theme toggle;
 - persistence across reload, including the key;
 - as-of time travel;
-- a bet gate flipping;
+- an initiative gate flipping (Pronite Change → Scale after 3 major acts);
 - reset;
 - no horizontal scroll on a phone;
 - the key being sent only to the chosen provider;
@@ -335,7 +343,7 @@ The workflow test covers:
 
 ## 11. Known limitations
 
-- **Delhi 2027 data is simulated.** It shows how the tool runs the Task 1 plan; it is not evidence that the plan works.
+- **RANGREZ 2027 data is simulated.** It shows how the tool runs the deck's plan; it is not evidence that the plan works.
 - **No real cash data for 2025.** "Confirmed" values are not bank-verified, so collection rates are assumptions.
 - **Small samples.** 21–33 closed deals; the per-campaign rates are shrunk but still noisy. The backtest overshoots by about 4 deals.
 - **Model behaviour is not unit-tested.** The tests prove the plumbing (tools, confirmation, persistence) with a scripted stand-in model. Live answers depend on the provider and model chosen, and smaller models follow the rules less reliably.
@@ -364,7 +372,7 @@ Sources:
 | Headline numbers cut from 6 to 4 per workspace. Average deal and open pipeline moved into the lines under the numbers they explain | Working memory holds about four chunks | Weinschenk |
 | "Needs attention" shows the three most urgent items with their reasons; the rest sit behind **Show N more** | Progressive disclosure | Weinschenk; Krug |
 | The campaign table puts **Call and why** right after the name. By default it shows 8 key columns, with **Show all columns** for every metric. Before, the decision was off-screen to the right | Make the decision visible without scrolling; cut noise | Krug; McGovern |
-| Headings name the job: "Campaigns: what to scale, change or stop", "Deals: move each one forward", "Bets & cash: are we on the path to ₹20.4L?", "Tasks: who does what, by when", "Where brands drop out" | Plain, action-led words; headings say what you get | McGovern; Krug |
+| Headings name the job: "Campaigns: what to scale, change or stop", "Deals: move each one forward", "Initiatives & cash: are we on the path to ₹20.4L?", "Tasks: who does what, by when", "Where brands drop out" | Plain, action-led words; headings say what you get | McGovern; Krug |
 | Plain-language labels. "Data as of (IST, end of day)" became **Show data as of** with an explanation on hover. Long banners became one sentence. The chat box says "Ask a question about this data". "Pipeline projection" became "Likely to sign" | Omit needless words; avoid jargon | Krug; McGovern |
 | **Undo** in the confirmation message after every edit (the edit log makes it exact) | People make mistakes, so make errors cheap to reverse; give feedback for every action | Weinschenk |
 | A **guided tour** on the first visit: six spotlight steps with Back, Next and Skip, ending with "You're all set". It never returns by itself and replays from **Take the tour** in the menu | Make the starting point obvious; orient in seconds | Krug |
@@ -382,7 +390,7 @@ The look follows a dark "glass" dashboard style: a deep navy background with sof
 | A **left sidebar** with icons replaces the row of tabs; on phones it folds behind a menu button | Navigation is always in the same place; the page names never wrap or scroll sideways |
 | Every page opens the same way: a title, one line saying what the page is for, its main action, and a **How to use this page** box (open on the first visit, then remembered closed) | People learn one pattern once; help sits where it is needed |
 | The Overview no longer repeats itself: **Do next** shows each action with its reason, and **Also worth watching** lists only the remaining flagged items | Less to read, nothing lost |
-| **Bets & cash** is split into four sections (Cash path, Bets, What if, Inventory & budget) instead of one long page | Progressive disclosure |
+| **Initiatives & cash** is split into five sections (Strategy, Initiatives, Cash path, What if, Inventory & budget) instead of one long page | Progressive disclosure |
 | The stage-by-stage campaign breakdown is folded away under **Show the breakdown** | Progressive disclosure |
 | The analyst lives behind an animated **robot launcher**. It opens a side panel that scrolls, resizes by dragging its left edge (or with the arrow keys), closes with ✕ or Esc, and remembers its width. On wide screens the page makes room for it; on phones it opens full screen | The analyst is one click away without taking space from people who don't use it |
 | The robot is an original drawing made by `scripts/make_bot.py` (an animated GIF that floats, blinks and glows; a still image is used when the system asks for reduced motion) | No third-party artwork |
