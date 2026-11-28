@@ -85,12 +85,22 @@ async function newCtx(hostedAvailable) {
   const html = await q.content();
   check('no Claude or claude.ai branding in the page', !/claude\.ai|window\.claude|artifact/i.test(html), (html.match(/claude\.ai|artifact/i) || [])[0]);
   await q.screenshot({ path: `${out}/web-no-ai.png` });
+  // first visit: the guided tour starts, can be skipped, and does not come back
+  check('first visit: the guided tour starts with Skip and Start', (await q.locator('.tour-pop [data-tour-act="skip"]').count()) === 1 && (await q.locator('.tour-pop [data-tour-act="next"]').count()) === 1);
+  await q.click('[data-tour-act="skip"]'); await q.waitForTimeout(150);
+  check('Skip closes the tour', (await q.locator('.tour-layer').count()) === 0);
+  await q.reload(); await q.waitForSelector('.kpis'); await q.waitForTimeout(900);
+  check('the tour does not return after it is skipped', (await q.locator('.tour-layer').count()) === 0);
+  await q.click('[data-action="guide-open"]'); await q.waitForSelector('.tour-pop');
+  let steps = 0; while ((await q.locator('.tour-layer').count()) && steps < 15) { await q.click('[data-tour-act="next"]'); await q.waitForTimeout(120); steps++; }
+  check('"Take the tour" replays it and Next runs it to the end', steps >= 6 && (await q.locator('.tour-layer').count()) === 0, steps);
   check('no page errors without the built-in analyst', qe.length === 0, qe);
   await ctx.close();
 }
 
-// B) the Vercel deployment with the built-in analyst
+// B) the Vercel deployment with the built-in analyst (tour already seen)
 const ctx = await newCtx(true);
+await ctx.addInitScript(() => { try { localStorage.setItem('gc_pref_tour_done', 'true'); } catch (e) {} });
 const p = await ctx.newPage();
 const errs = [];
 p.on('pageerror', (e) => errs.push(e.message));
@@ -100,8 +110,14 @@ await p.waitForSelector('.kpis', { timeout: 15000 }).catch(async () => { console
 const kpiText = async () => p.locator('.kpis .kpi').first().innerText();
 const before = await kpiText();
 check('baseline confirmed 24/28 from the original dataset', before.includes('24') && before.includes('28'), before);
-await p.waitForSelector('#chat-text', { timeout: 8000 }).catch(() => {});
+await p.waitForSelector('#fab:not([hidden])', { timeout: 8000 }).catch(() => {});
+check('analyst starts closed behind the robot launcher', !(await p.locator('#chat').isVisible()) && await p.locator('#fab').isVisible());
+await p.click('#fab'); await p.waitForSelector('#chat-text', { timeout: 8000 }).catch(() => {});
 check('built-in analyst ready with no key', await p.locator('#chat').isVisible() && /Built-in/.test(await p.locator('#ai-status').innerText()));
+{ const box = await p.locator('.chat-resize').boundingBox(); const w0 = await p.evaluate(() => document.getElementById('chat').offsetWidth);
+  await p.mouse.move(box.x + 4, box.y + box.height / 2); await p.mouse.down(); await p.mouse.move(box.x - 150, box.y + box.height / 2, { steps: 4 }); await p.mouse.up();
+  const w1 = await p.evaluate(() => document.getElementById('chat').offsetWidth);
+  check('analyst panel resizes by dragging its edge', w1 > w0 + 100, [w0, w1]); }
 
 // 1) analyst grounded answer with calculation
 await p.fill('#chat-text', 'How many partnerships are confirmed?');
@@ -185,8 +201,12 @@ await p.click('.toast-undo'); await p.waitForTimeout(400);
 const afterUndo = await p.evaluate(() => window.GCApp.ws.edit_count);
 check('undo removes the last edit', mid === editsBeforeUndo + 1 && afterUndo === editsBeforeUndo, [editsBeforeUndo, mid, afterUndo]);
 await p.evaluate(() => { location.hash = 'overview'; }); await p.waitForTimeout(200);
-await p.click('[data-action="guide-close"]'); await p.waitForTimeout(200);
-check('guide dismisses', (await p.locator('.guide').count()) === 0);
+await p.keyboard.press('Escape'); await p.waitForTimeout(150);
+check('Esc closes the analyst panel and the robot returns', !(await p.locator('#chat').isVisible()) && await p.locator('#fab').isVisible());
+await p.click('#fab'); await p.waitForSelector('#chat-text');
+await p.click('.theme-desk'); await p.waitForTimeout(100);
+check('theme toggle switches to light and back', (await p.evaluate(() => document.documentElement.dataset.theme)) === 'light');
+await p.click('.theme-desk');
 
 // 5) persistence across reload
 await p.reload();
@@ -207,9 +227,10 @@ check('as-of 1 Mar shows 10 confirmed vs goal 20', march.includes('10') && march
 // 7) Delhi plan: change a gate signal and see the gate flip
 await p.selectOption('#ws-select', 'dl27');
 await p.evaluate(() => { location.hash = 'plan'; });
+await p.waitForSelector('.seg'); await p.click('[data-action="plan-tab"][data-tab="bets"]');
 await p.waitForSelector('.bets');
 const b4before = await p.evaluate(() => window.GCEngine.planStatus(window.GCApp.snap).bets.find((b) => b.bet_id === 'B4').gate.state);
-await p.locator('details').nth(4).evaluate((d) => { d.open = true; });
+await p.locator('input[data-bet="B4"][data-k="societies_committed"]').evaluate((i) => { i.closest('details').open = true; });
 await p.locator('input[data-bet="B4"][data-k="societies_committed"]').fill('3');
 await p.locator('input[data-bet="B4"][data-k="societies_committed"]').dispatchEvent('change');
 await p.waitForTimeout(400);

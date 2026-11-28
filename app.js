@@ -15,6 +15,41 @@
   const VERDICT_LABEL = { scale: 'Scale', keep: 'Keep', change: 'Change', stop: 'Stop', watch: 'Watch', stopped: 'Stopped', on_track: 'On track', no_data: 'No data' };
   const pill = (state, text) => `<span class="pill ${esc(state)}">${esc(text || VERDICT_LABEL[state] || label(state))}</span>`;
 
+  // ---------- icons (simple line icons drawn for this app) ----------
+  const ICON_PATHS = {
+    overview: '<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-5h4v5"/>',
+    campaigns: '<path d="M3 11v2a1 1 0 001 1h3l6 4V6L7 10H4a1 1 0 00-1 1z"/><path d="M17 9a4 4 0 010 6"/><path d="M19.5 6.5a7.5 7.5 0 010 11"/>',
+    deals: '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 012-2h4a2 2 0 012 2v2"/><path d="M3 13h18"/>',
+    plan: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/>',
+    tasks: '<rect x="3" y="3" width="18" height="18" rx="4"/><path d="M8 12l3 3 5-6"/>',
+    data: '<path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/>',
+    menu: '<path d="M4 6h16M4 12h16M4 18h16"/>',
+    sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+    moon: '<path d="M20 14.5A8 8 0 019.5 4a8 8 0 1010.5 10.5z"/>',
+    close: '<path d="M6 6l12 12M18 6L6 18"/>',
+    check: '<circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/>',
+    users: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0113 0"/><path d="M16 4.5a3.5 3.5 0 010 7M18.5 20a6.5 6.5 0 00-2.5-5"/>',
+    trend: '<path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/>',
+    wallet: '<rect x="3" y="6" width="18" height="14" rx="3"/><path d="M3 10h18"/><circle cx="16.5" cy="15" r="1.3"/>',
+    rupee: '<path d="M7 4h10M7 9h10M8 4c6 0 6 9 0 9H7l8 7"/>',
+    file: '<path d="M14 3H7a2 2 0 00-2 2v14a2 2 0 002 2h10a2 2 0 002-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/>',
+    clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+    layers: '<path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/>',
+    chat: '<path d="M4 5h16v11H9l-5 4z"/>',
+    compass: '<circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/>',
+    spark: '<path d="M4 18l5-6 4 3 7-9"/>',
+  };
+  const icon = (k) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON_PATHS[k] || ''}</svg>`;
+  const KPI_ICON = [[/confirmed partner|^confirmed$/i, 'check'], [/qualified/i, 'users'], [/projected|likely/i, 'trend'], [/cash collected|received|pipeline-only/i, 'wallet'], [/signed|plan cash/i, 'rupee'], [/proposal/i, 'file'], [/repl/i, 'chat'], [/pipeline/i, 'layers'], [/budget|fulfil|acquisition/i, 'wallet'], [/hours/i, 'clock']];
+  const kpiIcon = (title) => { const m = KPI_ICON.find(([re]) => re.test(title)); return m ? m[1] : 'spark'; };
+
+  // Every page opens the same way: what it is for, its actions, and a short "how to use" (Krug: make it obvious).
+  function pageHead(title, purpose, howto, actions) {
+    const mem = (App.f.howto || {})[App.view]; const open = mem != null ? mem : !prefs('howto_closed_' + App.view);
+    return `<div class="page-head"><div class="ph-text"><h2>${esc(title)}</h2><p>${purpose}</p></div>${actions ? `<div class="ph-acts">${actions}</div>` : ''}</div>
+      ${howto && howto.length ? `<details class="howto" data-howto="${esc(App.view)}" ${open ? 'open' : ''}><summary>How to use this page</summary><ol>${howto.map((h) => `<li>${h}</li>`).join('')}</ol></details>` : ''}`;
+  }
+
   // ---------- app state ----------
   const WORKSPACES = [
     { id: 'cf25', file: 'data/campusfest2025.json' },
@@ -83,7 +118,7 @@
   }
 
   function lineChart(rows, series, opts = {}) {
-    const W = 640, H = 230, pl = 52, pr = 16, pt = 12, pb = 28;
+    const W = opts.w || 640, H = opts.h || 230, pl = 52, pr = 16, pt = 12, pb = 28;
     const xs = rows.map((r, i) => pl + (rows.length > 1 ? (i * (W - pl - pr)) / (rows.length - 1) : (W - pl - pr) / 2));
     let max = 0; for (const s of series) for (const r of rows) if (r[s.key] != null) max = Math.max(max, r[s.key]);
     max = max || 1; const step = niceStep(max / 4); const top = Math.ceil(max / step) * step;
@@ -97,7 +132,8 @@
       const pts = rows.map((r, i) => (r[s.key] == null ? null : [xs[i], y(r[s.key])])).filter(Boolean);
       if (!pts.length) return;
       const d = (s.step ? pts.map((q, i) => (i ? `H${q[0]}V${q[1]}` : `M${q[0]},${q[1]}`)) : pts.map((q, i) => (i ? 'L' : 'M') + q[0] + ',' + q[1])).join('');
-      lines += `<path d="${d}" fill="none" stroke="${s.color}" stroke-width="2" ${s.dash ? 'stroke-dasharray="5 4"' : ''}/>`;
+      if (!s.dash && !s.step) { const gid = 'g' + Math.random().toString(36).slice(2, 8); lines += `<defs><linearGradient id="${gid}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${s.color}" stop-opacity=".28"/><stop offset="1" stop-color="${s.color}" stop-opacity="0"/></linearGradient></defs><path d="${d}L${pts[pts.length - 1][0]},${y(0)}L${pts[0][0]},${y(0)}Z" fill="url(#${gid})" stroke="none"/>`; }
+      lines += `<path d="${d}" fill="none" stroke="${s.color}" stroke-width="${s.dash ? 1.5 : 2.5}" stroke-linecap="round" stroke-linejoin="round" ${s.dash ? 'stroke-dasharray="5 4"' : ''}/>`;
       if (!s.dash) { const last = pts[pts.length - 1]; lines += `<circle cx="${last[0]}" cy="${last[1]}" r="4" fill="${s.color}" stroke="var(--panel)" stroke-width="2"/>`; }
     });
     const hits = rows.map((r, i) => {
@@ -110,32 +146,47 @@
   }
   function niceStep(x) { const e = Math.pow(10, Math.floor(Math.log10(x || 1))); const f = x / e; return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10) * e; }
 
-  // ---------- header ----------
+  // ---------- sidebar + top bar ----------
+  const VIEW_HINT = { overview: 'Where we stand', campaigns: 'Scale, change or stop', deals: 'Move deals forward', plan: 'Delhi 2027 plan', tasks: 'Who does what', data: 'Edits, targets, rules' };
+  function renderSide() {
+    const side = document.getElementById('side'); if (!side) return;
+    side.innerHTML = `<div class="side-inner">
+      <div class="brand"><span class="brand-mark" aria-hidden="true">${icon('spark')}</span><div><b>SPONSOR GROWTH</b><span>Festival sponsorship center</span></div></div>
+      <nav class="nav" aria-label="Sections"><div class="eyebrow">Pages</div>
+        ${VIEWS.map(([k, t]) => `<a href="#${k}" data-nav="${k}" ${App.view === k ? 'aria-current="page"' : ''} title="${esc(VIEW_HINT[k])}"><span class="ico">${icon(k)}</span><span>${t}</span></a>`).join('')}
+      </nav>
+      <div class="side-foot">
+        <div class="help-card"><span class="q">?</span><b>New here?</b><p>A one-minute tour shows where everything is.</p><button class="btn sm" data-action="guide-open">Take the tour</button></div>
+      </div></div>`;
+  }
   function renderHeader() {
+    renderSide();
     const ws = App.ws; const ev = ws.event;
     const opts = WORKSPACES.map((w) => `<option value="${w.id}" ${w.id === App.wsId ? 'selected' : ''}>${esc(App.bases[w.id].workspace.name)}</option>`).join('');
     const min = (ev.history_start || '').slice(0, 10); const max = App.bases[App.wsId].workspace.default_as_of;
     const mode = S.mode();
     const kindTag = ws.workspace.kind === 'source' ? '<span class="tag fact">Source data</span>' : '<span class="tag sim">Simulated</span>';
+    const title = (VIEWS.find(([k]) => k === App.view) || VIEWS[0])[1];
+    const dark = document.documentElement.getAttribute('data-theme') !== 'light';
+    const themeBtn = (cls) => `<button class="btn icon ${cls}" data-action="theme" aria-label="Switch to ${dark ? 'light' : 'dark'} theme" title="Switch to ${dark ? 'light' : 'dark'} theme">${icon(dark ? 'sun' : 'moon')}</button>`;
     document.getElementById('top').innerHTML = `
       <div class="top-row">
-        <div class="brand"><span class="brand-mark" aria-hidden="true"></span><div style="min-width:0"><h1>Sponsor Growth Center</h1><div class="sub">Challenge B · sponsorship cash · Delhi festival</div></div></div>
+        <div class="crumbs"><button class="btn icon ghost menu-btn" data-action="nav-open" aria-label="Open the menu">${icon('menu')}</button><div style="min-width:0"><div class="path">Sponsor Growth Center</div><h1><span class="muted" style="font-weight:600">Pages /</span> ${esc(title)}</h1></div>${themeBtn('theme-phone')}</div>
         <div class="controls">
-          <label class="field"><span>Workspace</span><select id="ws-select" data-change="workspace">${opts}</select></label>
+          <label class="field" data-tour="workspace"><span>Workspace</span><select id="ws-select" data-change="workspace">${opts}</select></label>
           <label class="field" title="Every number is recomputed from records up to the end of this day (India time). Pick an earlier date to see what you knew then."><span>Show data as of</span><input id="asof" type="date" value="${esc(App.asOf)}" min="${esc(min)}" max="${esc(max)}" data-change="asof"></label>
-          <button class="btn sm" data-action="asof-latest" title="Jump to the latest date in this workspace">Latest</button>
+          <button class="btn" data-action="asof-latest" title="Jump to the latest date in this workspace">Latest</button>
+          ${themeBtn('theme-desk')}
+          ${aiOn() ? '' : '<button class="btn sm ghost" data-action="ai-setup" title="Optional: add your own Gemini, Claude or OpenAI key">Add AI analyst</button>'}
         </div>
       </div>
-      <nav class="tabs" aria-label="Sections">${VIEWS.map(([k, t]) => `<a href="#${k}" ${App.view === k ? 'aria-current="page"' : ''}>${t}</a>`).join('')}<span class="spacer"></span>
-        <button class="btn sm ghost" data-action="guide-open" title="Show the three-step guide again">Guide</button>
-        ${aiOn() ? `<button class="btn sm ghost" data-action="toggle-chat" aria-pressed="${App.chatOpen}">${App.chatOpen ? 'Hide analyst' : 'Ask the analyst'}</button>` : '<button class="btn sm ghost" data-action="ai-setup" title="Optional: add your own Gemini, Claude or OpenAI key">Add AI analyst</button>'}</nav>
       <div class="banner">${kindTag}<span title="${esc(ws.workspace.description)}">${ws.workspace.kind === 'source' ? 'The original sponsor dataset from the assignment (Jan to Apr 2025). Numbers are facts from it unless tagged.' : 'A simulated week 4 of the Delhi 2027 plan. Plan figures come from Task 1; deals, people and brands are invented.'}</span><span class="pill ${mode === 'memory' ? 'warn' : 'neutral'}" title="${esc(S.note())}">${mode === 'memory' ? 'Not saved: storage blocked' : 'Saved in this browser'}</span>${ws.edit_count ? `<span class="muted small">${ws.edit_count} change${ws.edit_count > 1 ? 's' : ''} applied on top of the original data</span>` : ''}</div>`;
-    document.documentElement.style.setProperty('--top-h', document.getElementById('top').offsetHeight + 'px');
   }
 
   // ---------- OVERVIEW ----------
   function kpi(title, value, sub, meterPct, meterCls, tag) {
-    return `<div class="card kpi"><div class="eyebrow">${esc(title)} ${tag || ''}</div><div class="v${/^[A-Za-z]/.test(String(value)) && !/^Week/.test(String(value)) ? ' text' : ''}">${value}</div>${meterPct != null ? `<div class="meter ${meterCls || ''}"><i style="width:${Math.max(0, Math.min(100, meterPct))}%"></i></div>` : ''}<div class="d">${sub}</div></div>`;
+    const plain = String(sub).replace(/<[^>]+>/g, '');
+    return `<div class="card kpi"><div class="k-top"><div><div class="eyebrow">${esc(title)} ${tag || ''}</div><div class="v${/^[A-Za-z]/.test(String(value)) && !/^Week/.test(String(value)) ? ' text' : ''}">${value}</div></div><span class="k-ico">${icon(kpiIcon(title))}</span></div>${meterPct != null ? `<div class="meter ${meterCls || ''}"><i style="width:${Math.max(0, Math.min(100, meterPct))}%"></i></div>` : ''}<div class="d" title="${esc(plain)}">${sub}</div></div>`;
   }
   function attentionItems() {
     const sn = App.snap; const items = [];
@@ -186,13 +237,14 @@
       ask = 'Why did we miss the confirmed partnerships target, and what should we do differently next time?';
     }
     const top = items.slice(0, 3);
-    return `<section class="card brief ${status}" aria-label="Briefing">
-      <div class="brief-main"><div class="eyebrow">Where we stand · ${dshort(App.asOf)} ${App.asOf.slice(0, 4)}</div>
+    const statusText = { good: 'On track', warn: 'Needs attention', bad: 'Behind plan' }[status] || 'Status';
+    return `<section class="card brief ${status}" aria-label="Briefing" data-tour="brief">
+      <div class="brief-main"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span class="status-dot">● ${statusText}</span><span class="eyebrow">Where we stand · ${dshort(App.asOf)} ${App.asOf.slice(0, 4)}</span></div>
         <h2 class="brief-h">${esc(headline)}</h2><p class="brief-d">${esc(detail)}</p>
         <div class="brief-metric"><div class="meter ${status === 'good' ? 'good' : ''}"><i style="width:${Math.max(0, Math.min(100, metric.pct || 0))}%"></i></div><span><b>${esc(metric.text)}</b> · ${esc(metric.label)}</span></div>
-        ${aiOn() ? `<button class="btn sm" data-action="ask" data-q="${esc(ask)}">Ask the analyst why</button>` : ''}</div>
-      <div class="brief-next"><div class="eyebrow">Do next</div>
-        ${top.length ? `<ol>${top.map((it, i) => `<li>${pill(it.sev)}<span><strong>${esc(it.title)}</strong></span>${it.task ? `<button class="btn sm" data-action="task-from-alert" data-i="${i}">Create task</button>` : `<button class="btn sm" data-action="go" data-view="${it.go}">Open</button>`}</li>`).join('')}</ol>` : '<p class="muted">Nothing needs action at this date.</p>'}
+        ${aiOn() ? `<button class="btn primary sm" data-action="ask" data-q="${esc(ask)}">${icon('chat')} Ask the analyst why</button>` : ''}</div>
+      <div class="brief-next" data-tour="next"><div class="eyebrow">Do next</div>
+        ${top.length ? `<ol>${top.map((it, i) => `<li>${pill(it.sev)}<span><strong>${esc(it.title)}</strong><span class="why" title="${esc(it.why || '')}">${esc(it.why || '')}</span></span>${it.task ? `<button class="btn sm" data-action="task-from-alert" data-i="${i}">Create task</button>` : `<button class="btn sm" data-action="go" data-view="${it.go}">Open</button>`}</li>`).join('')}</ol>` : '<p class="muted">Nothing needs action at this date.</p>'}
       </div></section>`;
   }
   // First-visit guide (Krug: make the first three things obvious); dismissible, reopen from "Guide".
@@ -230,24 +282,27 @@
       ? lineChart(series.map((r) => Object.assign(r, { floor: floorAt(sn.ws.plan, r.week_ending) })), [{ key: 'confirmed_cash_value_inr', name: 'Signed', color: 'var(--series-1)' }, { key: 'received_inr', name: 'Received', color: 'var(--series-3)' }, { key: 'floor', name: 'Signed floor (plan)', color: 'var(--ink-3)', dash: true, step: true }], { fmt: (v) => L(v, 1), aria: 'Signed and received cash by week' })
       : lineChart(series, [{ key: 'confirmed_count', name: 'Confirmed', color: 'var(--series-1)' }, { key: 'target_confirmed', name: 'Confirmed goal', color: 'var(--series-1)', dash: true, step: true }, { key: 'qualified_brands', name: 'Qualified brands', color: 'var(--series-2)' }, { key: 'target_qualified', name: 'Qualified goal', color: 'var(--series-2)', dash: true, step: true }], { aria: 'Confirmed partnerships and qualified brands by week' });
     const camps = E.campaignKpis(sn);
-    const more = items.slice(3); const shown = App.f.alertsAll ? more : [];
+    const more = items.slice(3);
+    const alertRow = (it, i) => `<div class="alert">${pill(it.sev)}<div><strong>${esc(it.title)}</strong><div class="why">${esc(it.why)}</div></div>${it.task ? `<button class="btn sm" data-action="task-from-alert" data-i="${i}">Create task</button>` : `<button class="btn sm" data-action="go" data-view="${it.go}">Open</button>`}</div>`;
     return `
-      ${guide()}
+      ${pageHead(`${o.event}: overview`, 'Are we on track, and what should we do next? Start with the briefing, then the numbers behind it.', [
+        'Read the <b>briefing</b>: one line on where we stand and the three things to do next. Press <b>Create task</b> to assign one.',
+        'The four tiles are the headline numbers. Tags say where each comes from: <span class="tag fact">fact</span> from the records, <span class="tag calc">calc</span> computed here, <span class="tag assumption">assumption</span> a plan input.',
+        'Hover a chart for weekly values. Click a campaign row for its details and to edit it.',
+        `Change the <b>workspace</b> or the <b>as-of date</b> at the top to see another dataset or an earlier week.${aiOn() ? ' Ask the robot at the bottom right anything about this data.' : ''}`])}
       ${briefing(sn, o, fc, plan, items)}
-      <div class="section-head"><h2>${esc(o.event)} in numbers</h2></div>
-      <div class="kpis">${tiles}</div>
+      <div class="kpis" data-tour="kpis">${tiles}</div>
       <div class="two">
-        <div class="card"><header><h3>Where brands drop out</h3><span class="muted small">brands, then deals · the biggest drop is the bottleneck</span></header>${funnelChart(fun)}</div>
+        <div class="card"><header><h3>Where brands drop out</h3><span class="muted small">the biggest drop is the bottleneck</span></header>${funnelChart(fun)}</div>
         <div class="card"><header><h3>${plan ? 'Signed and received cash vs the plan floor' : 'Targets vs actuals by week'}</h3><span class="muted small">hover for weekly values</span></header>${trend}</div>
       </div>
       <div class="two">
-        <div class="card"><header><h3>Why these need action</h3><span class="muted small">${items.length} flagged · most urgent first</span></header>
-          <div class="alerts">${[...items.slice(0, 3), ...shown].map((it, i) => `<div class="alert">${pill(it.sev)}<div><strong>${esc(it.title)}</strong><div class="why">${esc(it.why)}</div></div>${it.task ? `<button class="btn sm" data-action="task-from-alert" data-i="${i}">Create task</button>` : `<button class="btn sm" data-action="go" data-view="${it.go}">Open</button>`}</div>`).join('') || '<p class="muted">Nothing flagged at this date.</p>'}</div>
-          ${more.length ? `<button class="btn sm ghost" style="margin-top:8px" data-action="alerts-all">${App.f.alertsAll ? 'Show fewer' : `Show ${more.length} more`}</button>` : ''}</div>
-        <div class="card"><header><h3>Campaigns at a glance</h3><a href="#campaigns" class="small">All campaign KPIs</a></header>
+        <div class="card"><header><h3>Campaigns at a glance</h3><a href="#campaigns" class="small">All campaign numbers →</a></header>
           <div class="table-wrap"><table><thead><tr><th>Campaign</th><th class="num">Confirmed</th><th class="num">Value</th><th>Call</th></tr></thead><tbody>
           ${camps.map((c) => `<tr class="clickable" data-action="open-campaign" data-id="${esc(c.sponsor_campaign_id)}"><td>${esc(c.campaign_name)}<div class="cell-sub">${esc(c.channel)} · ${esc(c.owner_name || '')}</div></td><td class="num">${c.confirmed}</td><td class="num">${L(c.confirmed_value_inr)}</td><td>${pill(c.verdict)}</td></tr>`).join('')}
           </tbody></table></div></div>
+        <div class="card"><header><h3>Also worth watching</h3><span class="muted small">${more.length ? `${more.length} more flagged item${more.length > 1 ? 's' : ''}` : 'beyond the three in the briefing'}</span></header>
+          <div class="alerts">${more.map((it, i) => alertRow(it, i + 3)).join('') || '<p class="muted">Nothing else is flagged at this date. The briefing above lists everything that needs action.</p>'}</div></div>
       </div>`;
   }
   App._alerts = attentionItems;
@@ -265,9 +320,12 @@
     const maxV = Math.max(...camps.map((c) => c.confirmed_value_inr), 1);
     const all = !!App.f.campCols;
     return `
-      <div class="section-head"><h2>Campaigns: what to scale, change or stop</h2><span class="spacer"></span><button class="btn" data-action="new-campaign">New campaign</button></div>
-      <p class="lede">Each campaign gets a call with the reason behind it. Click a row to edit its owner, budget or status.</p>
-      <div class="card"><header><h3>${camps.length} campaigns</h3><button class="btn sm ghost" data-action="camp-cols" aria-pressed="${!!App.f.campCols}">${App.f.campCols ? 'Show key columns' : 'Show all columns'}</button></header><div class="table-wrap"><table class="camps">
+      ${pageHead('Campaigns', 'Which outreach campaigns to scale, keep, change or stop, and why.', [
+        'Each row gets a <b>call</b>: <span class="pill scale">Scale</span> <span class="pill keep">Keep</span> <span class="pill change">Change</span> <span class="pill stop">Stop</span>, with the reason under it.',
+        '<b>Click a row</b> to see its deals, edit its owner, budget or status, or create a task.',
+        'Press <b>Show all columns</b> for reply rates, meetings, pipeline and days to close.',
+        'The calls follow the rules in Data & settings. Change a threshold there and every call updates.'], '<button class="btn primary" data-action="new-campaign">New campaign</button>')}
+      <div class="card" data-tour="camps"><header><h3>${camps.length} campaigns</h3><button class="btn sm ghost" data-action="camp-cols" aria-pressed="${!!App.f.campCols}">${App.f.campCols ? 'Show key columns' : 'Show all columns'}</button></header><div class="table-wrap"><table class="camps">
         <thead><tr><th>Campaign</th><th>Call and why</th>${all ? '<th>Status</th>' : ''}<th class="num">Attempts</th>${all ? '<th class="num">Brands reached</th><th class="num">Reply rate</th>' : ''}<th class="num">Positive replies</th>${all ? '<th class="num">Meetings</th><th class="num">Qualified</th>' : ''}<th class="num">Deals</th>${all ? '<th class="num">Proposals</th>' : ''}<th class="num">Confirmed</th><th class="num">Win rate</th><th>Confirmed value</th>${all ? '<th class="num">Avg deal</th><th class="num">Open pipeline</th><th class="num">Days to close</th>' : ''}${all || hasPlan ? '<th class="num">Budget</th>' : ''}${hasPlan ? '<th class="num">Spend</th>' : ''}</tr></thead>
         <tbody>${camps.map((c) => `<tr class="clickable" data-action="open-campaign" data-id="${esc(c.sponsor_campaign_id)}">
           <td class="name"><b>${esc(c.campaign_name)}</b><div class="cell-sub">${esc(c.channel)} · ${esc(c.owner_name || 'no owner')}${c.status !== 'active' ? ' · ' + esc(c.status) : ''}</div></td>
@@ -279,10 +337,10 @@
           ${all || hasPlan ? `<td class="num">${c.budget_inr != null ? L(c.budget_inr) : '<span class="muted">not set</span>'}</td>` : ''}${hasPlan ? `<td class="num">${L(c.spend_inr)}</td>` : ''}</tr>`).join('')}</tbody></table></div>
         <p class="muted small" style="margin-top:8px">Positive replies = positive replies ÷ attempts. Win rate = confirmed ÷ closed deals (confirmed, lost, withdrawn). ${hasPlan ? 'Calls compare actuals with the Task 1 week-by-week plan.' : 'Calls follow the rules in Data & settings; change a threshold there and every call updates.'} Credit: touches go to the campaign that made them, deals to the campaign that opened them.</p></div>
       ${hasPlan ? routesTable(E.planStatus(sn)) : ''}
-      <div class="card"><header><h3>Where brands drop out, by ${esc(gb)}</h3><label class="field"><span>Group by</span><select data-change="funnel-by">${['campaign', 'channel', 'owner', hasPlan ? 'domain' : 'industry'].map((g) => `<option ${g === gb ? 'selected' : ''}>${g}</option>`).join('')}</select></label></header>
-        <p class="muted small" style="margin-bottom:8px">${esc(fun.note)}</p>
+      <details class="card" data-keep="funnelOpen" ${App.f.funnelOpen ? 'open' : ''}><summary style="cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><h3>Where brands drop out, stage by stage</h3><span class="btn sm">${App.f.funnelOpen ? 'Hide' : 'Show'} the breakdown</span></summary>
+        <div style="margin-top:12px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:flex-end"><p class="muted small" style="max-width:60ch">${esc(fun.note)}</p><label class="field"><span>Group by</span><select data-change="funnel-by">${['campaign', 'channel', 'owner', hasPlan ? 'domain' : 'industry'].map((g) => `<option ${g === gb ? 'selected' : ''}>${g}</option>`).join('')}</select></label></div>
         <div class="table-wrap"><table class="funnel-tbl"><thead><tr><th>${esc(gb)}</th>${fun.groups[0] ? fun.groups[0].stages.map((s) => `<th class="num">${esc(s.label)}</th>`).join('') : ''}<th class="num">Confirmed value</th></tr></thead>
-        <tbody>${fun.groups.map((g) => `<tr><td>${esc(g.group)}</td>${g.stages.map((s) => `<td class="num">${s.value}${s.conv_from_prev_pct != null ? `<div class="cell-sub">${s.conv_from_prev_pct}%</div>` : ''}</td>`).join('')}<td class="num">${L(g.confirmed_value_inr)}</td></tr>`).join('')}</tbody></table></div></div>`;
+        <tbody>${fun.groups.map((g) => `<tr><td>${esc(g.group)}</td>${g.stages.map((s) => `<td class="num">${s.value}${s.conv_from_prev_pct != null ? `<div class="cell-sub">${s.conv_from_prev_pct}%</div>` : ''}</td>`).join('')}<td class="num">${L(g.confirmed_value_inr)}</td></tr>`).join('')}</tbody></table></div></details>`;
   }
   function routesTable(ps) {
     return `<div class="card"><header><h3>Routes: actual vs the Task 1 plan</h3><span class="tag assumption">plan = assumption</span></header><div class="table-wrap"><table>
@@ -299,9 +357,11 @@
     const stages = ['open', 'all', ...E.STAGES];
     const total = rows.reduce((s, r) => s + (r.stage === 'partner_confirmed' ? r.confirmed_value_inr : r.proposed_value_inr), 0);
     return `
-      <div class="section-head"><h2>Deals: move each one forward</h2><p>${rows.length} shown · ${L(total)}</p><span class="spacer"></span><button class="btn primary" data-action="new-deal">New deal</button></div>
-      <p class="lede">Change a stage or value right in the table and every number updates. Red days mean the deal has sat idle for ${sn.ws.settings.stale_days}+ days.</p>
-      <div class="card"><div class="form" style="margin-bottom:10px">
+      ${pageHead('Deals', `Every sponsor deal and where it stands. <b>${rows.length}</b> shown, worth <b>${L(total)}</b>.`, [
+        'Filter by stage, campaign, owner or brand. Stage starts on <b>open</b> deals; pick <b>all</b> to include closed ones.',
+        'Change a <b>stage</b> or <b>value</b> right in the table. Every number on every page updates, and the message that appears has <b>Undo</b>.',
+        `Red days mean the deal has sat idle for ${sn.ws.settings.stale_days}+ days. Click a brand for its full history, contacts and timeline.`], '<button class="btn primary" data-action="new-deal">New deal</button>')}
+      <div class="card"><div class="form" style="margin-bottom:12px">
         <label>Stage<select data-change="deal-filter" data-k="stage">${stages.map((s) => `<option value="${s}" ${f.stage === s ? 'selected' : ''}>${label(s)}</option>`).join('')}</select></label>
         <label>Campaign<select data-change="deal-filter" data-k="campaign"><option value="">All</option>${camps.map((c) => `<option value="${esc(c.sponsor_campaign_id)}" ${f.campaign === c.sponsor_campaign_id ? 'selected' : ''}>${esc(c.campaign_name)}</option>`).join('')}</select></label>
         <label>Owner<select data-change="deal-filter" data-k="owner"><option value="">All</option>${owners.map((o) => `<option ${f.owner === o ? 'selected' : ''}>${esc(o)}</option>`).join('')}</select></label>
@@ -322,7 +382,7 @@
   function viewPlan() {
     const sn = App.snap;
     if (!sn.ws.plan) {
-      return `<div class="section-head"><h2>Bets & cash</h2></div><div class="card"><p>The source dataset has no bets, inventory, payment terms, team hours or budgets, so this page has nothing true to show for it. Switch to <b>Delhi Fest 2027 · live plan (simulated)</b> to run the Task 1 strategy: five ranked bets with weekly gates, the cash path, the 24-property inventory and scenarios.</p>
+      return `${pageHead('Bets & cash', 'The Delhi 2027 plan: ranked bets, weekly gates and the path to ₹20.4L cash.')}<div class="card"><p>The source dataset has no bets, inventory, payment terms, team hours or budgets, so this page has nothing true to show for it. Switch to <b>Delhi Fest 2027 · live plan (simulated)</b> to run the Task 1 strategy: five ranked bets with weekly gates, the cash path, the 24-property inventory and scenarios.</p>
         <p style="margin-top:10px"><button class="btn primary" data-action="switch-ws" data-id="dl27">Open the Delhi 2027 plan</button></p></div>`;
     }
     const ps = E.planStatus(sn);
@@ -343,15 +403,17 @@
     const cpRows = ps.cash_path.map((c) => `<tr><td>${esc(c.label)}<div class="cell-sub">T−${c.t_minus} · ${dshort(c.week_end)}</div></td><td class="num">${L(c.signed_floor_inr, 1)}</td><td class="num">${c.due_inr != null ? L(c.due_inr, 1) : '–'}</td>
       <td class="num">${c.received_green_inr != null ? `≥ ${L(c.received_green_inr, 1)}` : '≥ floor'}</td><td class="num">${c.passed ? L(c.signed_at_checkpoint_inr) : '–'}</td><td class="num">${c.passed ? L(c.received_at_checkpoint_inr) : '–'}</td><td data-tip="${esc(c.derivation)}">${c.passed ? pill(c.band) : pill('pending', 'upcoming')}</td></tr>`).join('');
     const tiers = ['title', 'signature', 'category', 'competition', 'supporting'];
-    return `
-      <div class="section-head"><h2>Bets & cash: are we on the path to ₹20.4L?</h2><p>Week ${ps.campaign_week} of ${ps.weeks_total} · T−${ps.t_minus_days} · base ${L(ps.targets.base_signed_inr, 1)} signed → ${L(ps.targets.base_cash_inr, 2)} cash at ${Math.round(ps.targets.collection_rate * 100)}% collection</p></div>
-      <div class="two">
-        <div class="card"><header><h3>Cash path</h3><span class="muted small">signed vs the weekly floor · amber 85–100%, red below 85%</span></header>${lineChart(series, [{ key: 'confirmed_cash_value_inr', name: 'Signed', color: 'var(--series-1)' }, { key: 'received_inr', name: 'Received', color: 'var(--series-3)' }, { key: 'floor', name: 'Signed floor', color: 'var(--ink-3)', dash: true, step: true }], { fmt: (v) => L(v, 1), aria: 'Cash path' })}</div>
+    const tab = App.f.planTab || 'cash';
+    const TABS = [['cash', 'Cash path'], ['bets', `Bets (${ps.bets.length})`], ['scenario', 'What if'], ['inventory', 'Inventory & budget']];
+    const parts = {
+      cash: () => `      <div class="grid">
+        <div class="card"><header><h3>Cash path</h3><span class="muted small">signed vs the weekly floor · amber 85–100%, red below 85%</span></header>${lineChart(series, [{ key: 'confirmed_cash_value_inr', name: 'Signed', color: 'var(--series-1)' }, { key: 'received_inr', name: 'Received', color: 'var(--series-3)' }, { key: 'floor', name: 'Signed floor', color: 'var(--ink-3)', dash: true, step: true }], { fmt: (v) => L(v, 1), aria: 'Cash path', w: 1100, h: 300 })}</div>
         <div class="card"><header><h3>Checkpoints</h3></header><div class="table-wrap"><table><thead><tr><th>Checkpoint</th><th class="num">Signed floor</th><th class="num">Due</th><th class="num">Green if received</th><th class="num">Signed</th><th class="num">Received</th><th>Band</th></tr></thead><tbody>${cpRows}</tbody></table></div></div>
       </div>
-      <div class="bets">${ps.bets.map(betCard).join('')}</div>
-      <div class="two">
-        <div class="card"><header><h3>Scenario: reforecast the plan</h3><span class="tag calc">calc</span></header>
+`,
+      bets: () => `      <div class="bets">${ps.bets.map(betCard).join('')}</div>
+`,
+      scenario: () => `        <div class="card"><header><h3>Scenario: reforecast the plan</h3><span class="tag calc">calc</span></header>
           <div class="form">
             <div class="wide"><div class="eyebrow" style="margin-bottom:4px">Assume unsold</div><div class="chips">${tiers.map((t) => `<label class="chip"><input type="checkbox" ${sc.exclude_tiers.includes(t) ? 'checked' : ''} data-change="scn-tier" data-k="${t}"> ${t}</label>`).join('')}</div></div>
             <div class="wide"><div class="eyebrow" style="margin-bottom:4px">Drop bets</div><div class="chips">${sn.ws.plan.bets.map((b) => `<label class="chip"><input type="checkbox" ${sc.exclude_bets.includes(b.bet_id) ? 'checked' : ''} data-change="scn-bet" data-k="${b.bet_id}"> ${esc(b.name)}</label>`).join('')}</div></div>
@@ -359,14 +421,23 @@
           </div>
           <div class="kpis" style="margin-top:12px">${kpi('Plan signed', L(scr.plan_signed_inr, 2), `${scr.plan_deals} deals · ${scr.vs_base.signed_delta_inr >= 0 ? '+' : ''}${L(scr.vs_base.signed_delta_inr)} vs base`)}${kpi('Plan cash', L(scr.plan_cash_inr, 2), `${scr.uplift_on_last_year_cash_pct >= 0 ? '+' : ''}${scr.uplift_on_last_year_cash_pct}% vs last year's ₹20.0L confirmed`)}${kpi('Pipeline-only cash', L(scr.live.projected_cash_inr, 2), 'signed to date + open deals weighted by stage')}</div>
           <p class="muted small" style="margin-top:6px">Task 1 checks: title unsold → ₹17.0L; both signatures unsold → ₹16.15L; 70% collection → ₹16.8L.</p></div>
-        <div class="card"><header><h3>Inventory: 24 properties</h3><span class="muted small">${tiers.map((t) => `${t} ${ps.inventory.by_tier[t].sold}/${ps.inventory.by_tier[t].total}`).join(' · ')}</span></header>
+`,
+      inventory: () => `<div class="two">        <div class="card"><header><h3>Inventory: 24 properties</h3><span class="muted small">${tiers.map((t) => `${t} ${ps.inventory.by_tier[t].sold}/${ps.inventory.by_tier[t].total}`).join(' · ')}</span></header>
           <div class="inv">${ps.inventory.properties.map((pp) => `<div class="${pp.status}" data-tip="${esc(pp.name + (pp.deal_brand ? ' · ' + pp.deal_brand + ' ' + L(pp.deal_value_inr) : ''))}"><b>${esc(pp.property_id)} · ${esc(pp.tier)}</b><span class="small">${esc(pp.name)}</span><span class="small">${pill(pp.status)} ${L(pp.list_price_inr, 1)} list</span></div>`).join('')}</div></div>
-      </div>
-      <div class="card"><header><h3>Budget and capacity</h3><span class="tag assumption">assumption</span></header><div class="kpis">
+      </div>      <div class="card"><header><h3>Budget and capacity</h3><span class="tag assumption">assumption</span></header><div class="kpis">
         ${kpi('Acquisition budget', L(ps.budget.acquisition_inr, 2), `${L(ps.budget.spend_to_date_inr)} fulfilment committed so far`)}
         ${kpi('Fulfilment', L(ps.budget.fulfilment_current_inr, 2), `plan ${L(ps.budget.fulfilment_plan_inr, 1)} · ${ps.budget.fulfilment_current_inr > ps.budget.fulfilment_plan_inr ? `<b style="color:var(--bad)">${L(ps.budget.fulfilment_current_inr - ps.budget.fulfilment_plan_inr)} over, contingency ${L(ps.budget.contingency_inr, 1)}</b>` : 'within plan'}`)}
         ${kpi('Team hours', `${ps.capacity.hours_logged_bets}`, `logged of ${ps.capacity.hours_planned_bets} planned on bets · ${ps.capacity.hours_total} total capacity`, (100 * ps.capacity.hours_logged_bets) / ps.capacity.hours_planned_bets)}
-      </div></div>`;
+      </div></div>`,
+    };
+    return `
+      ${pageHead('Bets & cash', `Are we on the path to ₹20.4L cash? Week ${ps.campaign_week} of ${ps.weeks_total} · T−${ps.t_minus_days} · base ${L(ps.targets.base_signed_inr, 1)} signed → ${L(ps.targets.base_cash_inr, 2)} cash at ${Math.round(ps.targets.collection_rate * 100)}% collection.`, [
+        '<b>Cash path</b>: signed and received cash against the weekly floor. Amber is 85–100% of the floor, red is below 85%.',
+        '<b>Bets</b>: each bet has a gate (scale, change or stop). Open <b>Gate rule and weekly signals</b> on a card to enter this week\'s signals; the gate recomputes.',
+        '<b>What if</b>: tick tiers or bets as unsold, or move the collection rate, to reforecast the plan.',
+        '<b>Inventory & budget</b>: the 24 sellable properties, spend and team hours.'])}
+      <div class="seg" role="group" aria-label="Plan sections" data-tour="plan-tabs">${TABS.map(([k, t]) => `<button data-action="plan-tab" data-tab="${k}" aria-pressed="${tab === k}">${t}</button>`).join('')}</div>
+      ${(parts[tab] || parts.cash)()}`;
   }
   function signalInputs(b) {
     const s = b.signals || {}; const id = esc(b.bet_id);
@@ -398,11 +469,13 @@
         <button class="btn sm" data-action="edit-task" data-id="${esc(t.task_id)}">Edit</button></div></div>`;
     };
     return `
-      <div class="section-head"><h2>Tasks: who does what, by when</h2><p>${tv.counts.total} tasks · ${tv.counts.overdue} overdue as of ${dshort(App.asOf)}</p><span class="spacer"></span>
-        <label class="field"><span>Owner</span><select data-change="task-owner"><option value="">Everyone</option>${owners.map((o) => `<option ${f.owner === o ? 'selected' : ''}>${esc(o)}</option>`).join('')}</select></label>
-        <button class="btn primary" data-action="new-task">New task</button></div>
+      ${pageHead('Tasks', `Who does what, by when. <b>${tv.counts.total}</b> tasks${tv.counts.overdue ? `, <b style="color:var(--bad)">${tv.counts.overdue} overdue</b>` : ''} as of ${dshort(App.asOf)}.`, [
+        'Each column is a status. Change a card\'s status with its menu; it moves to that column.',
+        'Press <b>Edit</b> to change the title, owner, due date or notes, or to delete the task.',
+        'Create tasks here, from any flagged item on the Overview, or by asking the analyst (you confirm its draft first).'],
+        `<label class="field"><span>Owner</span><select data-change="task-owner"><option value="">Everyone</option>${owners.map((o) => `<option ${f.owner === o ? 'selected' : ''}>${esc(o)}</option>`).join('')}</select></label><button class="btn primary" data-action="new-task">New task</button>`)}
       ${tv.counts.total ? `<div class="board">${cols.map(([k, l]) => { const ts = tv.tasks.filter((t) => t.status === k); return `<div class="col"><h3>${l}<span class="muted">${ts.length}</span></h3>${ts.map(card).join('') || '<p class="muted small" style="padding:4px">None</p>'}</div>`; }).join('')}</div>`
-        : `<div class="card"><h3>No tasks yet</h3><p class="muted" style="margin-top:6px">The source dataset has no task records. Create one here, from any item under <a href="#overview">Needs attention</a>, or ask the analyst to draft one: it appears here once you confirm it.</p></div>`}`;
+        : `<div class="card"><h3>No tasks yet</h3><p class="muted" style="margin-top:6px">The source dataset has no task records. Create one with <b>New task</b>, from any flagged item on the <a href="#overview">Overview</a>, or ask the analyst to draft one: it appears here once you confirm it.</p><p style="margin-top:12px"><button class="btn primary" data-action="new-task">New task</button></p></div>`}`;
   }
 
   // ---------- DATA & SETTINGS ----------
@@ -410,7 +483,10 @@
     const ws = App.ws; const cov = E.dataCoverage(ws); const s = ws.settings; const t = App.snap.targets || {};
     const log = [...ws.change_log].reverse();
     return `
-      <div class="section-head"><h2>Data & settings</h2></div><p class="lede">The original records are never changed. Your edits are kept as a list on top of them, so you can undo one or reset them all.</p>
+      ${pageHead('Data & settings', 'The original records are never changed. Your edits are kept as a list on top of them, so you can undo one or reset them all.', [
+        '<b>Change log</b>: every edit made in this browser. <b>Reset to original data</b> removes them all.',
+        '<b>Targets</b> and <b>Decision rules</b>: change a goal or a threshold and every call and chart recomputes.',
+        '<b>What this data can and cannot answer</b>: the limits, definitions and data-quality fixes.'])}
       <div class="two">
         <div class="card"><header><h3>Change log</h3><span class="muted small">${log.length} changes</span></header>
           <div class="table-wrap" style="max-height:340px"><table><thead><tr><th>Saved</th><th>Effective</th><th>Change</th><th>By</th></tr></thead><tbody>
@@ -542,11 +618,38 @@
     try { main.innerHTML = fn(); } catch (err) { console.error(err); main.innerHTML = `<div class="card"><h3>Could not render this view</h3><p class="muted">${esc(err.message)}</p></div>`; }
     const TAG_TIP = { fact: 'FACT: read directly from the data', calc: 'CALC: computed here from the data; hover the number or ask the analyst for the working', assumption: 'ASSUMPTION: a plan input or estimate; change it in Data & settings or Bets & cash', sim: 'SIMULATED: invented data that shows how the plan would run' };
     document.querySelectorAll('.tag').forEach((g) => { const k = Object.keys(TAG_TIP).find((c) => g.classList.contains(c)); if (k && !g.dataset.tip) g.dataset.tip = TAG_TIP[k]; });
-    const on = aiOn();
-    document.getElementById('shell').classList.toggle('chat-closed', !on || !App.chatOpen);
-    const chat = document.getElementById('chat'); if (chat) chat.hidden = !on;
-    const fab = document.getElementById('fab'); if (fab) fab.hidden = !on || App.chatOpen;
+    const on = aiOn(); const open = on && App.chatOpen;
+    const shell = document.getElementById('shell');
+    shell.classList.toggle('chat-closed', !open); shell.classList.toggle('chat-open', open);
+    const chat = document.getElementById('chat'); if (chat) chat.hidden = !open;
+    const fab = document.getElementById('fab');
+    if (fab) { fab.hidden = open; fab.dataset.action = on ? 'toggle-chat' : 'ai-setup'; fab.setAttribute('aria-label', on ? 'Open the Growth Analyst' : 'Add an AI analyst'); const lb = fab.querySelector('.bot-fab-label'); if (lb) lb.textContent = on ? 'Ask the analyst' : 'Add AI analyst'; fab.classList.toggle('hint', on && !prefs('bot_seen')); }
   }
+  function setChat(open) {
+    App.chatOpen = open; prefs('chat', open); if (open) prefs('bot_seen', true); render();
+    if (open) { const i = document.getElementById('chat-text'); i && i.focus({ preventScroll: true }); } else { const f = document.getElementById('fab'); f && f.focus({ preventScroll: true }); }
+  }
+  App.setChat = setChat;
+  function setTheme(t) { document.documentElement.setAttribute('data-theme', t); prefs('theme', t); render(); }
+  function setNav(open) { document.getElementById('shell').classList.toggle('nav-open', open); document.getElementById('side-scrim').hidden = !open; }
+
+  // Analyst panel width: drag its left edge (or use the arrow keys on the handle); remembered in this browser.
+  const CHAT_MIN = 340;
+  const chatMax = () => Math.max(CHAT_MIN, Math.min(820, window.innerWidth - 120));
+  function applyChatWidth(w) { const v = Math.round(Math.max(CHAT_MIN, Math.min(chatMax(), w))); document.documentElement.style.setProperty('--chat-w', v + 'px'); return v; }
+  App.applyChatWidth = applyChatWidth;
+  document.addEventListener('pointerdown', (ev) => {
+    const h = ev.target.closest && ev.target.closest('.chat-resize'); if (!h) return;
+    ev.preventDefault(); const chat = document.getElementById('chat'); chat.classList.add('resizing'); h.setPointerCapture(ev.pointerId);
+    const move = (e) => applyChatWidth(window.innerWidth - e.clientX - 12);
+    const up = (e) => { chat.classList.remove('resizing'); h.removeEventListener('pointermove', move); h.removeEventListener('pointerup', up); prefs('chat_w', applyChatWidth(window.innerWidth - e.clientX - 12)); };
+    h.addEventListener('pointermove', move); h.addEventListener('pointerup', up);
+  });
+  document.addEventListener('keydown', (ev) => {
+    if (!ev.target.classList || !ev.target.classList.contains('chat-resize')) return;
+    const cur = parseInt(getComputedStyle(document.documentElement).getPropertyValue('--chat-w'), 10) || 440;
+    if (ev.key === 'ArrowLeft' || ev.key === 'ArrowRight') { ev.preventDefault(); prefs('chat_w', applyChatWidth(cur + (ev.key === 'ArrowLeft' ? 32 : -32))); }
+  });
   App.render = render;
 
   // ---------- events ----------
@@ -557,7 +660,12 @@
     const sn = App.snap;
     switch (a) {
       case 'go': App.go(el.dataset.view); break;
-      case 'toggle-chat': App.chatOpen = !App.chatOpen; prefs('chat', App.chatOpen); render(); if (App.chatOpen) { const i = document.getElementById('chat-text'); i && i.focus(); } break;
+      case 'toggle-chat': setChat(!App.chatOpen); break;
+      case 'chat-close': setChat(false); break;
+      case 'theme': setTheme(document.documentElement.getAttribute('data-theme') === 'light' ? 'dark' : 'light'); break;
+      case 'nav-open': setNav(true); break;
+      case 'nav-close': setNav(false); break;
+      case 'plan-tab': App.f.planTab = el.dataset.tab; render(); break;
       case 'asof-latest': App.asOf = App.bases[App.wsId].workspace.default_as_of; App.recompute(); render(); break;
       case 'switch-ws': App.setWorkspace(el.dataset.id); break;
       case 'close-drawer': closeDrawer(); break;
@@ -575,12 +683,12 @@
       case 'reset-cancel': document.getElementById('reset-confirm').hidden = true; break;
       case 'undo': { const r = await S.remove(App.wsId, el.dataset.id); toast(r.ok ? 'Undone' : r.error); break; }
       case 'guide-close': prefs('guide_done', true); render(); break;
-      case 'guide-open': prefs('guide_done', false); App.go('overview'); break;
+      case 'guide-open': setNav(false); window.GCTour && window.GCTour.start(); break;
       case 'alerts-all': App.f.alertsAll = !App.f.alertsAll; render(); break;
       case 'camp-cols': App.f.campCols = !App.f.campCols; render(); break;
       case 'ai-setup': drawer(window.GCAI.setupHtml()); break;
       case 'ai-remove': window.GCAI.removeCfg(); closeDrawer(); App.chatOpen = aiOn(); render(); toast(aiOn() ? 'Your key was removed. Using the built-in analyst.' : 'Key removed from this browser'); break;
-      case 'ask': { if (!aiOn()) { drawer(window.GCAI.setupHtml()); break; } App.chatOpen = true; prefs('chat', true); render(); const i = document.getElementById('chat-text'); if (i) { i.value = el.dataset.q; const f = document.getElementById('chat-form'); if (f && f.requestSubmit) f.requestSubmit(); else i.focus(); } break; }
+      case 'ask': { if (!aiOn()) { drawer(window.GCAI.setupHtml()); break; } App.chatOpen = true; prefs('chat', true); prefs('bot_seen', true); render(); const i = document.getElementById('chat-text'); if (i) { i.value = el.dataset.q; const f = document.getElementById('chat-form'); if (f && f.requestSubmit) f.requestSubmit(); else i.focus(); } break; }
       case 'reset-do': { const r = await S.reset(App.wsId); toast(r.ok ? 'Workspace reset to the original data' : r.error); break; }
       case 'export': { const box = document.getElementById('export-box'); box.hidden = false; box.value = S.exportEdits(App.wsId); box.select(); try { await navigator.clipboard.writeText(box.value); toast('Change log copied'); } catch (e) { toast('Select the text to copy it'); } break; }
       default: break;
@@ -614,7 +722,7 @@
     const kind = form.dataset.submit;
     if (kind === 'ai-cfg') {
       if (!String(fd.key || '').trim()) { toast('Paste an API key first'); return; }
-      window.GCAI.saveCfg(fd); App.chatOpen = true; prefs('chat', true); closeDrawer(); render(); toast('Analyst ready. Your key is saved in this browser only.');
+      window.GCAI.saveCfg(fd); App.chatOpen = true; prefs('chat', true); prefs('bot_seen', true); closeDrawer(); render(); toast('Analyst ready. Your key is saved in this browser only.');
       const i = document.getElementById('chat-text'); if (i) i.focus();
       return;
     }
@@ -647,8 +755,20 @@
     }
   });
 
-  window.addEventListener('hashchange', () => { const v = location.hash.slice(1); if (VIEWS.some(([k]) => k === v)) { App.view = v; render(); window.scrollTo(0, 0); } });
-  document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape') closeDrawer(); });
+  window.addEventListener('hashchange', () => { const v = location.hash.slice(1); if (VIEWS.some(([k]) => k === v)) { App.view = v; setNav(false); render(); window.scrollTo(0, 0); } });
+  // Esc closes the top-most layer: a drawer, then the menu, then the analyst panel.
+  document.addEventListener('keydown', (ev) => {
+    if (ev.key !== 'Escape' || document.querySelector('.tour-layer')) return;
+    if (document.querySelector('.drawer')) closeDrawer();
+    else if (document.getElementById('shell').classList.contains('nav-open')) setNav(false);
+    else if (App.chatOpen && aiOn()) setChat(false);
+  });
+  // remember which "How to use" and breakdown sections people opened or closed
+  document.addEventListener('toggle', (ev) => {
+    const d = ev.target; if (!d || d.tagName !== 'DETAILS') return;
+    if (d.dataset.howto) { App.f.howto = App.f.howto || {}; App.f.howto[d.dataset.howto] = d.open; if (!d.open) prefs('howto_closed_' + d.dataset.howto, true); }
+    if (d.dataset.keep) { App.f[d.dataset.keep] = d.open; const b = d.querySelector('summary .btn'); if (b) b.textContent = (d.open ? 'Hide' : 'Show') + ' the breakdown'; }
+  }, true);
 
   // ---------- boot ----------
   async function boot() {
@@ -663,10 +783,13 @@
     await S.init(WORKSPACES.map((w) => w.id));
     App.recompute();
     window.GCAI && window.GCAI.mount(document.getElementById('chat'), App);
-    const ch = prefs('chat'); App.chatOpen = aiOn() && (ch == null ? window.innerWidth > 1100 : ch);
-    App.onAiChange = () => { const c = prefs('chat'); App.chatOpen = aiOn() && (c == null ? window.innerWidth > 1100 : c); render(); };
+    const cw = prefs('chat_w'); if (cw) applyChatWidth(cw);
+    // the analyst opens from the robot; it reopens on load only if it was open last time on a wide screen
+    const ch = prefs('chat'); App.chatOpen = aiOn() && !!ch && window.innerWidth > 1100;
+    App.onAiChange = () => { const c = prefs('chat'); App.chatOpen = aiOn() && !!c && window.innerWidth > 1100; render(); };
     S.on(() => { App.recompute(); render(); window.GCAI && window.GCAI.refresh && window.GCAI.refresh(); });
     render();
+    window.GCTour && window.GCTour.maybeAutoStart();
   }
   boot();
 })();

@@ -310,8 +310,9 @@ Settings: ${JSON.stringify(ws.settings)}`;
   function shell() {
     const prov = providerName();
     root.innerHTML = `
-      <div class="chat-head"><div class="row"><h2 style="font-size:1.02rem">Growth analyst</h2><div style="display:flex;gap:4px"><button class="btn sm ghost" data-ai="clear" title="Start a new conversation">New chat</button><button class="btn sm ghost" data-action="ai-setup" title="Change or remove your AI key">Key</button></div></div>
-        <div class="small muted" id="ai-status">${prov ? `Answers from live app data · ${esc(prov)}` : 'No AI key added'}</div></div>
+      <div class="chat-resize" role="separator" aria-orientation="vertical" aria-label="Resize the analyst panel (drag, or use the arrow keys)" tabindex="0"></div>
+      <div class="chat-head"><div class="row"><div class="who"><img src="assets/analyst-bot.png" alt="" width="38" height="38"><div style="min-width:0"><h2>Growth Analyst</h2><div class="small muted" id="ai-status">${prov ? `Answers from live app data · ${esc(prov)}` : 'No AI key added'}</div></div></div>
+        <div class="acts"><button class="btn sm ghost" data-ai="clear" title="Start a new conversation">New chat</button><button class="btn sm ghost" data-action="ai-setup" title="Change or remove your AI key">Key</button><button class="btn icon ghost" data-action="chat-close" aria-label="Close the analyst" title="Close (Esc)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div></div></div>
       <div class="chat-log" id="chat-log" aria-live="polite"></div>
       <form class="chat-input" id="chat-form"><label class="sr-only" for="chat-text" hidden>Ask the analyst</label><textarea id="chat-text" rows="1" placeholder="Ask a question about this data"></textarea><button class="btn accent" id="chat-send">Ask</button></form>`;
     renderLog();

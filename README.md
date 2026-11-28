@@ -12,7 +12,7 @@ The Growth Center is the operating tool behind the Task 1 plan: commit to **₹2
 | **Diagnose**: what works, bottlenecks, drivers | Funnel "largest drop", Needs attention list, per-campaign verdict with its reason, idle-deal detection, bet gates |
 | **Support decisions**: scale / change / stop | Rule-based verdict on every campaign and bet, each showing its rule; scenario reforecast on Bets & cash |
 | **Manage execution**: campaigns, tasks, owners, deadlines | Edit deal stages, log interactions, create and edit campaigns, budgets, owners, targets, tasks and payments. Every edit persists and the analytics recompute at once |
-| **AI Growth Analyst** (brownie points) | Right-hand panel (a bottom sheet on phones), ready with no setup. It answers from live app data through 16 tools, answers in a short fixed shape (a bold one-line answer, then a small table or up to 4 bullets, then one next step, under 150 words), tags computed numbers CALC and plan figures ASSUMPTION (everything else is FACT), says when the data cannot answer, and drafts tasks or changes that are saved only when you press **Confirm** |
+| **AI Growth Analyst** (brownie points) | Opens from the floating robot at the bottom right as a resizable side panel (full screen on phones), ready with no setup. It answers from live app data through 16 tools, answers in a short fixed shape (a bold one-line answer, then a small table or up to 4 bullets, then one next step, under 150 words), tags computed numbers CALC and plan figures ASSUMPTION (everything else is FACT), says when the data cannot answer, and drafts tasks or changes that are saved only when you press **Confirm** |
 
 ---
 
@@ -311,7 +311,7 @@ The workflow test covers:
 - "data cannot answer";
 - a draft that is not saved before Confirm and is saved after it;
 - the follow-up seeing the confirmation;
-- the briefing leading the overview, Undo reversing an edit, and the guide closing;
+- the briefing leading the overview, Undo reversing an edit, the guided tour (starts on a first visit, Skip works, never returns, replays from the menu), the robot opening and closing the analyst panel, dragging to resize it, Esc, and the theme toggle;
 - persistence across reload, including the key;
 - as-of time travel;
 - a bet gate flipping;
@@ -367,11 +367,27 @@ Sources:
 | Headings name the job: "Campaigns: what to scale, change or stop", "Deals: move each one forward", "Bets & cash: are we on the path to ₹20.4L?", "Tasks: who does what, by when", "Where brands drop out" | Plain, action-led words; headings say what you get | McGovern; Krug |
 | Plain-language labels. "Data as of (IST, end of day)" became **Show data as of** with an explanation on hover. Long banners became one sentence. The chat box says "Ask a question about this data". "Pipeline projection" became "Likely to sign" | Omit needless words; avoid jargon | Krug; McGovern |
 | **Undo** in the confirmation message after every edit (the edit log makes it exact) | People make mistakes, so make errors cheap to reverse; give feedback for every action | Weinschenk |
-| A **first-visit guide** with three things to try. It can be closed and reopened from **Guide** | Make the starting point obvious; orient in seconds | Krug |
-| FACT / CALC / ASSUMPTION tags explain themselves on hover and in the guide | Recognition over recall | Weinschenk |
+| A **guided tour** on the first visit: six spotlight steps with Back, Next and Skip, ending with "You're all set". It never returns by itself and replays from **Take the tour** in the menu | Make the starting point obvious; orient in seconds | Krug |
+| FACT / CALC / ASSUMPTION tags explain themselves on hover, on the Overview's **How to use this page**, and in the tour | Recognition over recall | Weinschenk |
 | **Ask** buttons and suggested questions send the question in one click | Reduce steps between intent and answer | Krug |
 | Deal values show in lakh under each input. Red "days in stage" is explained in the page intro. Empty filters say how to recover | Clear feedback and helpful empty states | Weinschenk; Krug |
 | **Reset** is disabled when there is nothing to reset, and its confirmation stays hidden until it is asked for | Prevent errors before they happen | Weinschenk |
+
+### Visual redesign
+
+The look follows a dark "glass" dashboard style: a deep navy background with soft blue light, frosted cards, bright blue highlights and icon tiles on the key numbers. A sun/moon button switches to a matching light theme; the choice is remembered. Plus Jakarta Sans replaces the earlier fonts.
+
+| What changed | Why |
+|---|---|
+| A **left sidebar** with icons replaces the row of tabs; on phones it folds behind a menu button | Navigation is always in the same place; the page names never wrap or scroll sideways |
+| Every page opens the same way: a title, one line saying what the page is for, its main action, and a **How to use this page** box (open on the first visit, then remembered closed) | People learn one pattern once; help sits where it is needed |
+| The Overview no longer repeats itself: **Do next** shows each action with its reason, and **Also worth watching** lists only the remaining flagged items | Less to read, nothing lost |
+| **Bets & cash** is split into four sections (Cash path, Bets, What if, Inventory & budget) instead of one long page | Progressive disclosure |
+| The stage-by-stage campaign breakdown is folded away under **Show the breakdown** | Progressive disclosure |
+| The analyst lives behind an animated **robot launcher**. It opens a side panel that scrolls, resizes by dragging its left edge (or with the arrow keys), closes with ✕ or Esc, and remembers its width. On wide screens the page makes room for it; on phones it opens full screen | The analyst is one click away without taking space from people who don't use it |
+| The robot is an original drawing made by `scripts/make_bot.py` (an animated GIF that floats, blinks and glows; a still image is used when the system asks for reduced motion) | No third-party artwork |
+
+Nothing in the data, the calculations, editing, Undo, Reset or the analyst's answers changed; the workflow test covers all of it, plus the tour, the panel and the theme.
 
 Two bugs found and fixed during the review:
 - The reset confirmation was always visible because a style overrode `hidden`.
