@@ -99,6 +99,12 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .brand { display: flex; align-items: center; gap: 10px; padding: 2px 6px 14px; border-bottom: 1px solid var(--line); }
 .brand-mark { color: #fff; width: 34px; height: 34px; border-radius: 11px; background: var(--accent-grad); display: grid; place-items: center; flex: none; box-shadow: 0 6px 18px rgba(0, 117, 255, .45); }
 .brand-mark svg { width: 20px; height: 20px; }
+.brand-logo { width: 46px; height: 46px; flex: none; filter: drop-shadow(0 4px 14px rgba(0, 160, 255, .45)); }
+.brand .brand-name { font-size: 19px; letter-spacing: .05em; }
+.brand > div { min-width: 0; }
+.brand > div > span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.brand .brand-name span { display: inline; font-size: inherit; color: #22d3ee; }
+:root[data-theme="light"] .brand .brand-name span { color: #0891b2; }
 .brand b { display: block; font-size: 14px; font-weight: 800; letter-spacing: .02em; line-height: 1.2; }
 .brand span { display: block; font-size: 11px; color: var(--ink-3); }
 .nav { display: flex; flex-direction: column; gap: 4px; }

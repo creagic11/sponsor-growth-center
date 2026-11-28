@@ -151,7 +151,7 @@
   function renderSide() {
     const side = document.getElementById('side'); if (!side) return;
     side.innerHTML = `<div class="side-inner">
-      <div class="brand"><span class="brand-mark" aria-hidden="true">${icon('spark')}</span><div><b>SPONSOR GROWTH</b><span>Festival sponsorship center</span></div></div>
+      <div class="brand"><img class="brand-logo" src="assets/spons-mark.png" alt="" width="46" height="46"><div><b class="brand-name">SPONS<span>.AI</span></b><span>Festival sponsorships</span></div></div>
       <nav class="nav" aria-label="Sections"><div class="eyebrow">Pages</div>
         ${VIEWS.map(([k, t]) => `<a href="#${k}" data-nav="${k}" ${App.view === k ? 'aria-current="page"' : ''} title="${esc(VIEW_HINT[k])}"><span class="ico">${icon(k)}</span><span>${t}</span></a>`).join('')}
       </nav>
