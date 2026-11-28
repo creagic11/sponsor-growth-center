@@ -12,7 +12,7 @@ The Growth Center is the operating tool behind the Task 1 plan: commit to **₹2
 | **Diagnose**: what works, bottlenecks, drivers | Funnel "largest drop", Needs attention list, per-campaign verdict with its reason, idle-deal detection, bet gates |
 | **Support decisions**: scale / change / stop | Rule-based verdict on every campaign and bet, each showing its rule; scenario reforecast on Bets & cash |
 | **Manage execution**: campaigns, tasks, owners, deadlines | Edit deal stages, log interactions, create and edit campaigns, budgets, owners, targets, tasks and payments. Every edit persists and the analytics recompute at once |
-| **AI Growth Analyst** (brownie points) | Right-hand panel (a bottom sheet on phones), ready with no setup. It answers from live app data through 16 tools, labels each number FACT / CALC / ASSUMPTION, says when the data cannot answer, and drafts tasks or changes that are saved only when you press **Confirm** |
+| **AI Growth Analyst** (brownie points) | Right-hand panel (a bottom sheet on phones), ready with no setup. It answers from live app data through 16 tools, answers in a short fixed shape (a bold one-line answer, then a small table or up to 4 bullets, then one next step, under 150 words), tags computed numbers CALC and plan figures ASSUMPTION (everything else is FACT), says when the data cannot answer, and drafts tasks or changes that are saved only when you press **Confirm** |
 
 ---
 
@@ -220,7 +220,8 @@ The model then calls tools that run the same engine functions the screens use:
 **Rules the model follows:**
 
 - Cite the tool used. The answer shows a collapsible "Data used" list.
-- Tag figures FACT / CALC / ASSUMPTION.
+- Tag figures FACT / CALC / ASSUMPTION (FACT is the default; CALC and ASSUMPTION show as small chips).
+- Answer format: one bold answer line, then a table when comparing 3+ items (max 6 rows, 4 columns) or up to 4 one-line bullets, then a **Next:** action; 150 words at most.
 - Answer "the data cannot answer this" and say what would be needed, instead of guessing.
 - Ask a clarifying question when the request is ambiguous.
 - Keep the Task 1 strategy in view (for example, do not recommend cold outreach without new evidence).

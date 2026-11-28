@@ -36,7 +36,7 @@
   function providerName() {
     const c = getCfg();
     if (ownKey()) return `${PROVIDERS[c.provider].label} · ${c.model || PROVIDERS[c.provider].model} (your key)`;
-    if (hosted && hosted.available) { const bk = (hosted.backup || []).join(', '); return hosted.model ? `Built-in · Gemini ${hosted.model}${bk ? ' (backup: ' + bk + ')' : ''}` : `Built-in · ${bk}`; }
+    if (hosted && hosted.available) { const bk = (hosted.backup || []).join(', '); const gm = hosted.model ? 'Gemini ' + hosted.model.replace(/^gemini-/, '').replace(/-/g, ' ').replace(/\b(flash|lite|pro)\b/g, (w) => w[0].toUpperCase() + w.slice(1)) : ''; return 'Built-in · ' + [gm, bk && (gm ? 'backup ' : '') + bk].filter(Boolean).join(', '); }
     return null;
   }
   const enabled = () => !!providerName();
@@ -47,12 +47,20 @@
 Ground rules
 1. Answer only from this app's data: the context block below and the tools. Never use outside knowledge about these brands, people or the market; every brand, person and event here is synthetic.
 2. Every number you state must come from a tool result or the context block. For anything you derive yourself (sums, differences, ratios, percentages, per-unit figures, projections) call the calculate tool and use its result. Do not do arithmetic in your head.
-3. Label claims: FACT (read directly from the records), CALC (computed from records by a tool or calculate), ASSUMPTION (a plan figure, prior, rule or threshold). Keep evidence separate from interpretation.
+3. Keep evidence separate from interpretation. Numbers read straight from the records are FACT and need no tag. Tag the others right after the number: (CALC) for anything computed, (ASSUMPTION) for a plan figure, prior, rule or threshold. If most of the answer is one kind, say it once at the end instead, e.g. "Basis: CALC from campaign records."
 4. If the data cannot answer, say so plainly in the first sentence, name what is missing (e.g. "the dataset has no invoices, so cash received is unknown"), and offer the closest thing it can answer. Never guess a number. If a question is ambiguous (which campaign, which date, cash vs in-kind), state the reading you chose.
 5. Use the as-of date in the context unless the user names another date; tools take an optional as_of (YYYY-MM-DD) for comparisons. Later records must not be used for an earlier date.
 6. Recommendations: say what to scale, change or stop, why (cite the numbers), and the expected effect, with the risk or what would change your mind.
 7. Actions: when the user wants something done (a task, a status change, a stage update), call propose_task or propose_update. These only create a draft card; tell the user to review and confirm it on the card. Never say it is done until the user has confirmed it (confirmed actions appear in the conversation as [Confirmed: ...]). A task needs a named owner and a due date; if you cannot infer them from the data, ask.
-8. Style: lead with the answer in one or two sentences, then short evidence bullets, then the recommendation or next step. Money in Indian style, ₹ in lakh (₹1.25L) and exact rupees when it matters. Usually under 220 words; use a small table only when comparing several items. No filler, no repetition of the question.
+8. Format. The reader is a busy festival lead scanning a narrow chat panel. Be brief, structured and to the point.
+   - Start with **one bold line** that answers the question (the verdict, the number, or "The data can't answer this").
+   - Then the evidence, in the best shape for it:
+     • 3 or more items compared on 2 or more numbers (campaigns, bets, deals, owners, weeks) → a markdown table, at most 6 rows and 4 short columns, numbers formatted, sorted by what matters. Mention how many rows were left out.
+     • a few separate points → at most 4 bullets, one line each, each starting with a bold label.
+     • a single number or yes/no → no table, just the line and one supporting bullet.
+   - End with a "**Next:**" line: one concrete action with an owner where the data names one. Skip it for pure lookups.
+   - Hard limit: 150 words, tables included. Use plain sentences, no headings unless the answer has two distinct parts, no horizontal rules, no HTML, no emoji, no filler, no restating the question, no closing offer of more help.
+   - Money in Indian style: ₹ in lakh (₹1.25L), exact rupees only when it matters. Percentages with no more than one decimal place. Dates as 12 Mar.
 
 Glossary: "reached" = outreach, intro or inbound touch; "responded" = replied (not wrong contact) or submitted the interest form; "qualified" = latest qualification status; "proposal" = deal reached proposal_sent or later; "confirmed" = latest stage partner_confirmed (reported value, not bank receipt). Targets count confirmed partnerships including in-kind unless stated.
 
@@ -238,15 +246,16 @@ Settings: ${JSON.stringify(ws.settings)}`;
 
   // ---------- markdown (safe subset) ----------
   function md(src) {
-    const lines = String(src || '').split('\n'); let html = ''; let list = null; let i = 0;
-    const inline = (s) => esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/`([^`]+)`/g, '<code>$1</code>').replace(/(^|[^*])\*([^*\n]+)\*/g, '$1<i>$2</i>');
+    const lines = String(src || '').replace(/<br\s*\/?>/gi, '; ').split('\n').filter((l) => !/^\s*([-*_])\1{2,}\s*$/.test(l)); let html = ''; let list = null; let i = 0;
+    const inline = (s) => esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/`([^`]+)`/g, '<code>$1</code>').replace(/(^|[^*])\*([^*\n]+)\*/g, '$1<i>$2</i>').replace(/\((FACT|CALC|ASSUMPTION)\)/g, (m, t) => `<span class="ai-tag ai-tag-${t.toLowerCase()}" title="${{ FACT: 'Read directly from the records', CALC: 'Computed from the records', ASSUMPTION: 'A plan figure, prior or rule' }[t]}">${t}</span>`);
     const closeList = () => { if (list) { html += `</${list}>`; list = null; } };
     while (i < lines.length) {
       const l = lines[i];
       if (/^\s*\|.*\|\s*$/.test(l) && i + 1 < lines.length && /^\s*\|[\s:|-]+\|\s*$/.test(lines[i + 1])) {
         closeList(); const row = (x) => x.trim().replace(/^\||\|$/g, '').split('|').map((c) => c.trim());
         const head = row(l); i += 2; let body = '';
-        while (i < lines.length && /^\s*\|.*\|\s*$/.test(lines[i])) { body += '<tr>' + row(lines[i]).map((c) => `<td>${inline(c)}</td>`).join('') + '</tr>'; i++; }
+        const num = (c) => /^[₹\-−+]?[\d.,]+\s*(L|Cr|k|%|x|×|h|d|days?)?$|^–$/.test(c.replace(/\*\*|\((FACT|CALC|ASSUMPTION)\)/g, '').trim());
+        while (i < lines.length && /^\s*\|.*\|\s*$/.test(lines[i])) { body += '<tr>' + row(lines[i]).map((c) => `<td${num(c) ? ' class="num"' : ''}>${inline(c)}</td>`).join('') + '</tr>'; i++; }
         html += `<div class="table-wrap"><table><thead><tr>${head.map((h) => `<th>${inline(h)}</th>`).join('')}</tr></thead><tbody>${body}</tbody></table></div>`; continue;
       }
       let m;
@@ -417,7 +426,7 @@ Settings: ${JSON.stringify(ws.settings)}`;
       const ac = new AbortController(); const tm = setTimeout(() => ac.abort(), 6000);
       const r = await fetch('api/chat', { method: 'GET', signal: ac.signal, headers: { accept: 'application/json' } }); clearTimeout(tm);
       if (!r.ok || !(r.headers.get('content-type') || '').includes('json')) return null;
-      const j = await r.json(); return j && j.available ? { available: true, model: j.model || '' } : null;
+      const j = await r.json(); return j && j.available ? { available: true, model: j.model || '', backup: Array.isArray(j.backup) ? j.backup.map(String).slice(0, 3) : [] } : null;
     } catch (e) { return null; }
   }
 
